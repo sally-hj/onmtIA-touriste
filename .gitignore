@@ -1,0 +1,16 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+coverage.xml
+.env
+.env.*
+!.env.example
+.cache/
+chroma/
+mlruns/
+mlartifacts/
+mlflow.db
+artifacts/
