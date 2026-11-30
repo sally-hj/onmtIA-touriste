@@ -1,3 +1,4 @@
+HEAD
 # onmtIA-touriste
 
 ## Phase 0 — Exécution locale
@@ -24,3 +25,6 @@ curl -fsS -i http://127.0.0.1:8000/docs
 ```
 
 Arrêtez le serveur avec `Ctrl+C` dans le terminal où Uvicorn tourne.
+
+# onmtIA-touriste
+origin/main
