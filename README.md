@@ -83,3 +83,89 @@ champs utilisés, ses filtres et sa formule. Une sélection vide ou un
 dénominateur nul donne `null` et un statut explicite. Un total nul sur
 des lignes présentes conserve la valeur 0. Une période partiellement
 couverte agrège les lignes disponibles et le JSON indique leur nombre.
+
+## Phase 2 — Recherche documentaire et réponse avec Ollama
+
+Le corpus synthétique dans `data/corpus/` contient trois documents en français.
+`glossaire.md` définit les termes, `formules.md` décrit les KPI Python et
+`conventions.md` documente les clés et les champs des tables Performance,
+Commercial et Finance.
+
+Le **découpage en fragments** (*chunking*) prend une section Markdown de
+niveau 2 par fragment, avec son titre et son contenu, sans chevauchement.
+Chaque section déclare un marqueur `<!-- fragment: identifiant -->`.
+L’identifiant complet `fichier.md#identifiant` reste stable lorsque le contenu
+ou l’ordre des sections change. Les métadonnées contiennent le chemin
+relatif au corpus, le titre de section et l’identifiant complet.
+
+Les **embeddings** sont des vecteurs numériques qui représentent le sens
+des textes. LangChain utilise Ollama avec le modèle multilingue
+[EmbeddingGemma 300M](https://ai.google.dev/gemma/docs/embeddinggemma/model_card)
+et les préfixes de recherche recommandés pour les extraits et les questions.
+La **recherche** (*retrieval*) classe les fragments Chroma par distance cosinus.
+Une distance basse indique une plus grande proximité. Les réglages par défaut
+sont `top_k=3` et `distance_max=0.60`, inclusif. Le JSON montre tous les
+candidats et indique ceux qui franchissent le seuil.
+
+Avec des fragments retenus, LangChain les transmet à `qwen2.5:3b` via Ollama
+(température 0, graine 42, maximum 400 jetons générés, sortie JSON structurée).
+Le modèle peut signaler qu’il lui manque des éléments. Python vérifie que
+chaque identifiant cité appartient aux fragments retenus et reconstruit
+les citations depuis leurs métadonnées. Sans fragment retenu, le programme
+renvoie le refus sans appeler Qwen. Le seuil est un réglage de démonstration
+et la vérification des identifiants ne garantit pas la fidélité de chaque
+phrase générée. Ce parcours consulte les Markdown. Les calculs sur les QVD
+passent par la commande Python de la phase 1.
+
+### Installation et reconstruction
+
+Utilisez Python 3.12 et un service Ollama local sur `127.0.0.1:11434`.
+Démarrez `ollama serve` dans un terminal si le service est à l’arrêt.
+Les modèles occupent environ 2,5 Go au total.
+Les identifiants affichés par `ollama list` lors de la démonstration
+étaient `85462619ee72` pour EmbeddingGemma et `357c53fb659c` pour Qwen.
+
+```sh
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+ollama pull embeddinggemma:300m
+ollama pull qwen2.5:3b
+python -m app.rag indexer
+python -m app.rag chercher 'Comment calcule-t-on la durée moyenne de séjour (DMS) ?' --top-k 3
+python -m app.rag repondre 'Comment calcule-t-on la durée moyenne de séjour (DMS) ?'
+python -m app.rag repondre 'Quelle est la température à la surface de Neptune ?'
+./.venv/bin/python -m pytest -q
+```
+
+Chroma conserve la collection `onmt-phase2-embeddinggemma-v1` dans
+`chroma/phase2/`, dossier ignoré par Git. `chercher` et `repondre`
+rouvrent cette collection dans un nouveau processus. Après une modification
+du corpus, relancez `indexer`. Les écrits remplacent les documents de même
+identifiant, puis les identifiants retirés du corpus sont supprimés.
+Deux indexations successives du corpus fourni ont renvoyé les mêmes
+14 identifiants. Une reconstruction dans un dossier vide a également
+retrouvé les trois mêmes fragments aux mêmes distances pour la question
+sur la DMS. Pour repartir dans un dossier vide, indiquez son chemin
+avec `--index-dir` avant la sous-commande, puis réutilisez-le pour la recherche.
+
+```sh
+python -m app.rag --index-dir chroma/phase2-reconstruit indexer
+python -m app.rag --index-dir chroma/phase2-reconstruit chercher 'Comment calcule-t-on la durée moyenne de séjour (DMS) ?'
+```
+
+### Démonstration observée
+
+Pour la question sur le calcul de la DMS, les fragments revenus dans l’ordre
+étaient `formules.md#dms` (0,182, retenu), `glossaire.md#dms` (0,225, retenu)
+et `formules.md#ratios-croises` (0,675, écarté). Qwen a répondu en citant
+`formules.md#dms`.
+
+> La durée moyenne de séjour (DMS) est calculée en divisant la somme des nuitées par la somme des arrivées touristiques internationales sur les lignes filtrées. L'unité est la nuitée par arrivée. Si la somme des arrivées est nulle, la DMS est indéfinie.
+
+Pour la question sur Neptune, les trois distances étaient comprises entre
+0,864 et 0,896. Aucun fragment n’a franchi le seuil et la liste des citations
+était vide. La demande d’une valeur de DMS à Fès en janvier 2025 a également
+été refusée. Dans ce cas, un fragment décrivant la formule avait passé le
+seuil (0,587), mais les extraits ne contenaient aucune valeur pour ce filtre.
+
+> Les extraits retrouvés sont insuffisants pour répondre à cette question.
