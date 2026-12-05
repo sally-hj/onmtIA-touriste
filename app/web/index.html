@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ONMT IA Touriste</title>
+  <link rel="stylesheet" href="/static/chat.css">
+  <script src="/static/chat.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">ONMT IA Touriste</p>
+      <h1>Assistant d’analyse touristique</h1>
+      <p>Explorez les indicateurs synthétiques ou consultez leur documentation.</p>
+    </header>
+    <section class="workspace" aria-label="Chat">
+      <div class="examples" aria-label="Exemples de questions">
+        <button type="button" data-question="Comment calcule-t-on la durée moyenne de séjour (DMS) ?">Formule de la DMS</button>
+        <button type="button" data-question="Croise les ATI, les sièges et le budget engagé à Marrakech en août 2025 pour le marché France.">Analyse intermodules</button>
+        <button type="button" data-question="Rédige une courte note de synthèse intermodules à Marrakech en août 2025 pour le marché France.">Note de synthèse</button>
+      </div>
+      <div id="answers" role="log" aria-label="Échanges"></div>
+      <p id="status" role="status"></p>
+      <form id="chat">
+        <label for="question">Votre question</label>
+        <textarea id="question" rows="3" maxlength="1500" required placeholder="Ex. Quels sont les ATI à Fès en janvier 2025 ?"></textarea>
+        <button id="submit" type="submit">Envoyer</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
