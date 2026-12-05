@@ -363,3 +363,154 @@ appariées, ce verdict suffit à faire varier fortement la moyenne.
 
 Les identifiants MLflow sont `0a30384d18874709a7695477eb33123b`
 pour `top_k=3` et `529265abfef74e58bb7eb355e065d081` pour `top_k=5`.
+
+## Phase 5 — Couverture, Quality Gate et charge locale
+
+### Couverture et SonarQube Cloud
+
+Depuis la racine du dépôt, cette commande lance les tests en Python 3.12
+et exporte la couverture des lignes de `app/` au format Cobertura.
+
+```sh
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:coverage.xml
+```
+
+Le workflow [Qualité Python et SonarQube Cloud](.github/workflows/qualite.yml)
+exécute la même commande sur les pull requests, les pushes sur `main` et les
+lancements manuels. Il conserve `coverage.xml` dans l’artefact GitHub Actions
+`couverture-python`. Sonar analyse `app/`, classe `tests/` comme code de
+test et importe le rapport avec `sonar.python.coverage.reportPaths`.
+La configuration de Coverage.py garde les chemins relatifs au dépôt.
+[Documentation Sonar sur la couverture Python](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/test-coverage/python-test-coverage.md)
+
+1. Importez le dépôt GitHub dans votre organisation sur [SonarQube Cloud](https://sonarcloud.io).
+   Dans **Administration → Analysis Method**, choisissez l’analyse par CI
+   et désactivez l’analyse automatique si elle est active.
+2. Dans GitHub **Settings → Secrets and variables → Actions**, créez les
+   variables de dépôt `SONAR_ORGANIZATION` et `SONAR_PROJECT_KEY` avec les clés
+   affichées par Sonar. Dans **Secrets**, enregistrez **`SONAR_TOKEN`** avec un
+   jeton disposant du droit d’exécuter l’analyse de ce projet.
+3. Après l’exécution, vérifiez dans **Actions → Qualité Python et SonarQube Cloud**
+   les tests, le rapport et l’étape d’analyse. Le scanner attend le Quality
+   Gate jusqu’à 300 secondes. Dans SonarQube Cloud, ouvrez le projet, puis
+   **Summary** et sélectionnez la branche ou la pull request. Avec
+   l’intégration GitHub active, le statut apparaît aussi dans les
+   vérifications de la pull request.
+   [Documentation Sonar sur le Quality Gate](https://docs.sonarsource.com/sonarqube-cloud/standards/quality-gates)
+
+Si le secret ou une clé est absent, y compris dans une pull request
+de fork sans accès au secret, le workflow affiche un avis et le rapport
+Pytest reste disponible. Le workflow cible la région SonarQube Cloud EU
+(`sonarcloud.io`). Une organisation hébergée dans une autre région
+doit fournir son URL Sonar dans le workflow.
+
+### Deux profils k6
+
+Les profils visent exclusivement les ports locaux `8015` et `8016`.
+Une requête de vérification du schéma OpenAPI confirme l’identité de
+l’instance avant les paliers. Les redirections sont désactivées et
+le profil réel doit être sélectionné explicitement.
+
+- **Débit applicatif simulé**. Trois paliers de 1, 3 et 6 utilisateurs
+  virtuels, 10 itérations par utilisateur et une pause de 150 ms par
+  itération. Chaque itération appelle `/health` puis `/chat`. Le budget
+  est de 201 requêtes HTTP, dont une vérification initiale. FastAPI
+  valide la demande, lit les QVD et calcule les résultats intermodules.
+  Une dépendance de test remplace le modèle.
+- **Bout en bout réel**. Un utilisateur et sept itérations séquentielles,
+  soit sept appels `/chat`, sept appels `/health` et une vérification
+  initiale. Quatre appels lisent les QVD et sollicitent Qwen. Trois
+  produisent la réponse documentaire en passant par EmbeddingGemma et
+  Chroma, puis Qwen. Le premier appel de chaque parcours est mesuré
+  séparément des suivants. `ollama ps` indique si les modèles étaient
+  chargés avant le test.
+
+Les deux profils vérifient HTTP 200, le statut de santé, les valeurs et la
+provenance du cas intermodules ou la citation attendue sur la DMS. Les seuils
+de démonstration exigent un p95 inférieur à 150 ms sur `/health`, 500 ms
+sur `/chat` simulé et 10 s sur les appels réels à chaud pour chaque
+parcours. Le premier appel réel est borné à 55 s. Les contrôles exigent
+zéro erreur de contenu et zéro erreur HTTP sur les groupes mesurés. Les
+quotas sont fixés dans les scénarios k6.
+[Documentation k6 sur les itérations par utilisateur](https://grafana.com/docs/k6/latest/using-k6/scenarios/executors/per-vu-iterations/)
+
+Démarrez le simulateur dans un terminal à la racine du dépôt.
+
+```sh
+source .venv/bin/activate
+python -m uvicorn load_tests.simulateur:app --host 127.0.0.1 --port 8015
+```
+
+Dans un second terminal, avec k6 installé, conservez la sortie et le JSON.
+
+```sh
+mkdir -p artifacts/phase5
+K6_NO_USAGE_REPORT=true MODE=simule k6 run --quiet load_tests/k6.js > artifacts/phase5/k6-simule.txt 2>&1
+```
+
+Pour le profil réel, démarrez Ollama avec les deux modèles de la phase 2
+disponibles et reconstruisez l’index si nécessaire. Dans le premier terminal,
+lancez l’instance FastAPI réelle.
+
+```sh
+source .venv/bin/activate
+python -m app.rag indexer  # si l’index de la phase 2 doit être reconstruit
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8016
+```
+
+Dans le second terminal, relevez les modèles chargés et lancez le petit lot.
+
+```sh
+mkdir -p artifacts/phase5
+ollama ps > artifacts/phase5/ollama-avant.txt
+K6_NO_USAGE_REPORT=true MODE=reel k6 run --quiet load_tests/k6.js > artifacts/phase5/k6-reel.txt 2>&1
+ollama ps > artifacts/phase5/ollama-apres.txt
+```
+
+La **couverture** mesure les lignes exécutées par Pytest. Le **Quality Gate**
+combine les conditions configurées dans SonarQube Cloud pour une branche
+ou une pull request, par exemple la couverture du nouveau code et les
+problèmes détectés par analyse statique. Le **p95** est le 95e percentile
+des durées observées pour un groupe de requêtes. Sur un groupe de deux ou
+trois appels réels, il décrit ce petit échantillon et reste trop instable
+pour servir d’engagement de performance.
+
+### Résultats locaux observés le 5 décembre 2026
+
+Pytest a réussi **60 tests** et exécuté **477 des 541 lignes** de `app/`
+(88,17 %). Les chemins des sept fichiers Python du rapport XML ont été
+résolus localement. Le YAML du workflow a été validé localement.
+L’exécution GitHub Actions, l’import côté Sonar et le statut du Quality
+Gate restent à vérifier dans le dépôt configuré.
+
+Avec k6 2.4.0 sur macOS arm64, les deux profils finaux ont respecté leur
+budget et passé leurs seuils, avec **0 erreur HTTP et 0 erreur de contenu**.
+Le scénario simulé a réalisé 201 requêtes, soit 16,78 requêtes/s sur la
+durée totale des paliers, pauses incluses. Le scénario réel a réalisé
+15 requêtes, dont 7 appels au chat.
+
+| Profil | Périmètre | Appels par route | p95 `/health` | p95 `/chat` |
+| --- | --- | ---: | ---: | ---: |
+| Simulé | 1 utilisateur virtuel | 10 | 4,85 ms | 28,37 ms |
+| Simulé | 3 utilisateurs virtuels | 30 | 2,58 ms | 49,82 ms |
+| Simulé | 6 utilisateurs virtuels | 60 | 47,89 ms | 74,64 ms |
+| Réel | `/health`, tous appels | 7 | 3,43 ms | |
+| Réel | KPI, appels à chaud | 3 | | 2,70 s |
+| Réel | RAG, appels à chaud | 2 | | 1,67 s |
+
+Lors du premier lot réel, `ollama ps` a montré que les deux modèles étaient
+déchargés avant le test. Le premier appel KPI a pris **3,42 s** et le premier
+appel documentaire **2,31 s**. Ce dernier a eu lieu après les appels KPI,
+avec Qwen déjà sollicité. Lors du lot final, les deux modèles étaient
+déjà chargés. Les deux premiers appels ont alors pris **2,75 s** (KPI)
+et **1,76 s** (RAG). Ces temps mêlent chargement, traitement et génération.
+
+Les deux premiers lots réels ont signalé trois faux échecs de contenu
+chacun. Le contrôle cherchait le mot « nuitées » au pluriel, tandis que
+la réponse citée exprimait la formule avec les champs `nuitees` et `ati`.
+Le contrôle final accepte la formule des champs ou son équivalent textuel,
+et conserve l’exigence de citation. Les rapports JSON, journaux k6,
+journaux Uvicorn, relevés Ollama et le rapport de couverture sont conservés
+localement dans `artifacts/phase5/`.
