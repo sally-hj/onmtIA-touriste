@@ -1,0 +1,523 @@
+[
+  {
+    "id": "CAL-D1",
+    "lot": "reglage",
+    "categorie": "documentaire",
+    "question": "Quelle est la formule du total de sièges offerts ?",
+    "reference": "Le total des sièges offerts est la somme de sieges sur les lignes filtrées, exprimée en sièges.",
+    "sources_attendues": [
+      "formules.md#totaux"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "CAL-D2",
+    "lot": "reglage",
+    "categorie": "documentaire",
+    "question": "Quelle convention s’applique aux bornes mensuelles ?",
+    "reference": "Les deux bornes mensuelles sont inclusives.",
+    "sources_attendues": [
+      "conventions.md#periode"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "CAL-R1",
+    "lot": "reglage",
+    "categorie": "refus",
+    "question": "Qui a composé La Flûte enchantée ?",
+    "reference": "Le corpus ne contient pas de renseignement sur cette œuvre.",
+    "sources_attendues": [],
+    "statut_attendu": "refus"
+  },
+  {
+    "id": "CAL-R2",
+    "lot": "reglage",
+    "categorie": "refus",
+    "question": "Quelle convention décrit la TVA des hôtels ?",
+    "reference": "Le corpus de démonstration ne décrit aucun régime de TVA.",
+    "sources_attendues": [],
+    "statut_attendu": "refus"
+  },
+  {
+    "id": "DOC-01",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Que signifie ATI dans le prototype ?",
+    "reference": "ATI désigne les arrivées touristiques internationales. Le champ ati les compte par mois, destination et marché d’origine.",
+    "sources_attendues": [
+      "glossaire.md#ati",
+      "conventions.md#performance"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "DOC-02",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Comment calcule-t-on la durée moyenne de séjour (DMS) ?",
+    "reference": "La DMS est le total des nuitées divisé par le total des ATI sur les lignes filtrées, en nuitées par arrivée. Avec un total d’ATI nul, elle est indéfinie.",
+    "sources_attendues": [
+      "formules.md#dms",
+      "glossaire.md#dms"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "DOC-03",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quelle est la convention de clé pour joindre les trois tables ?",
+    "reference": "La clé de jointure un-à-un est le triplet mois, destination, marche. Une clé répétée peut multiplier les lignes et fausser les sommes.",
+    "sources_attendues": [
+      "conventions.md#cle"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "DOC-04",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quel champ du fichier Finance représente le budget engagé et dans quelle unité ?",
+    "reference": "Dans finance.qvd, budget_engage_mad est un montant engagé en dirhams marocains entiers.",
+    "sources_attendues": [
+      "conventions.md#finance"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "DOC-05",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quelle est la formule de croissance des arrivées ?",
+    "reference": "La croissance des ATI est 100 × (total des ATI de la période / total des ATI de référence − 1), en pourcentage, avec les mêmes filtres géographiques.",
+    "sources_attendues": [
+      "formules.md#croissance"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "DOC-06",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quelle différence y a-t-il entre un résultat absent et un total nul ?",
+    "reference": "La sélection vide produit une valeur absente. Un total de zéro est possible si des lignes existent. Un dénominateur nul rend le ratio indéfini.",
+    "sources_attendues": [
+      "formules.md#resultat-absent"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "DOC-07",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quelle formule donne le budget par arrivée dans le prototype ?",
+    "reference": "Le budget par arrivée est la somme de budget_engage_mad divisée par la somme de ati, en MAD par arrivée.",
+    "sources_attendues": [
+      "formules.md#ratios-croises"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "DOC-08",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quel champ décrit les sièges offerts dans la table Commercial ?",
+    "reference": "Dans commercial.qvd, sieges contient le nombre de places aériennes offertes par mois, destination et marché.",
+    "sources_attendues": [
+      "conventions.md#commercial"
+    ],
+    "statut_attendu": "ok"
+  },
+  {
+    "id": "KPI-01",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Combien d’ATI à Agadir en février 2024 pour le marché Espagne ?",
+    "reference": "Arrivées internationales = 704 arrivées.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "ati": {
+        "valeur": 704,
+        "unite": "arrivées",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2024-02",
+      "fin": "2024-02",
+      "destination": "Agadir",
+      "marche": "Espagne"
+    }
+  },
+  {
+    "id": "KPI-02",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Donne les nuitées à Fès entre janvier 2025 et mars 2025.",
+    "reference": "Nuitées = 61293 nuitées.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "nuitees": {
+        "valeur": 61293,
+        "unite": "nuitées",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "nuitees"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2025-01",
+      "fin": "2025-03",
+      "destination": "Fès",
+      "marche": null
+    }
+  },
+  {
+    "id": "KPI-03",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Quelle est la DMS à Casablanca en 2026 pour le marché Italie ?",
+    "reference": "Durée moyenne de séjour = 3,7005798 nuitées par arrivée.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "dms": {
+        "valeur": 3.700579798596277,
+        "unite": "nuitées par arrivée",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati",
+            "nuitees"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2026-01",
+      "fin": "2026-12",
+      "destination": "Casablanca",
+      "marche": "Italie"
+    }
+  },
+  {
+    "id": "KPI-04",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Donne les sièges à Agadir en juillet 2026 pour le marché Allemagne.",
+    "reference": "Capacité aérienne offerte = 1551 sièges.",
+    "sources_attendues": [
+      "commercial.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "sieges": {
+        "valeur": 1551,
+        "unite": "sièges",
+        "sources": {
+          "commercial.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "sieges"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2026-07",
+      "fin": "2026-07",
+      "destination": "Agadir",
+      "marche": "Allemagne"
+    }
+  },
+  {
+    "id": "KPI-05",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Quel est le budget engagé à Fès en 2024 pour le marché Royaume-Uni ?",
+    "reference": "Budget engagé = 3560179 MAD.",
+    "sources_attendues": [
+      "finance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "budget_engage": {
+        "valeur": 3560179,
+        "unite": "MAD",
+        "sources": {
+          "finance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "budget_engage_mad"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2024-01",
+      "fin": "2024-12",
+      "destination": "Fès",
+      "marche": "Royaume-Uni"
+    }
+  },
+  {
+    "id": "KPI-06",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Quelle est la croissance des ATI à Marrakech en août 2025 pour le marché France par rapport à août 2024 ?",
+    "reference": "Croissance des ATI = -36,82364729 %.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "croissance": {
+        "valeur": -36.82364729458918,
+        "unite": "%",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2025-08",
+      "fin": "2025-08",
+      "destination": "Marrakech",
+      "marche": "France",
+      "reference": {
+        "debut": "2024-08",
+        "fin": "2024-08",
+        "destination": "Marrakech",
+        "marche": "France"
+      }
+    }
+  },
+  {
+    "id": "INT-01",
+    "lot": "evaluation",
+    "categorie": "intermodules",
+    "question": "Croise les ATI, les sièges et le budget engagé à Casablanca en avril 2025 pour le marché Allemagne.",
+    "reference": "Arrivées internationales = 986 arrivées ; Capacité aérienne offerte = 1409 sièges ; Budget engagé = 216087 MAD ; Budget par arrivée = 219,15517241 MAD par arrivée ; Arrivées par siège = 0,69978708 arrivées par siège.",
+    "sources_attendues": [
+      "commercial.qvd",
+      "finance.qvd",
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "ati": {
+        "valeur": 986,
+        "unite": "arrivées",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      },
+      "sieges": {
+        "valeur": 1409,
+        "unite": "sièges",
+        "sources": {
+          "commercial.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "sieges"
+          ]
+        }
+      },
+      "budget_engage": {
+        "valeur": 216087,
+        "unite": "MAD",
+        "sources": {
+          "finance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "budget_engage_mad"
+          ]
+        }
+      },
+      "budget_par_arrivee": {
+        "valeur": 219.1551724137931,
+        "unite": "MAD par arrivée",
+        "sources": {
+          "finance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "budget_engage_mad"
+          ],
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      },
+      "arrivees_par_siege": {
+        "valeur": 0.6997870830376153,
+        "unite": "arrivées par siège",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ],
+          "commercial.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "sieges"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2025-04",
+      "fin": "2025-04",
+      "destination": "Casablanca",
+      "marche": "Allemagne"
+    }
+  },
+  {
+    "id": "INT-02",
+    "lot": "evaluation",
+    "categorie": "intermodules",
+    "question": "Quel est le budget par arrivée à Agadir en 2026 pour le marché France ?",
+    "reference": "Budget par arrivée = 190,99816528 MAD par arrivée.",
+    "sources_attendues": [
+      "finance.qvd",
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "budget_par_arrivee": {
+        "valeur": 190.99816527788394,
+        "unite": "MAD par arrivée",
+        "sources": {
+          "finance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "budget_engage_mad"
+          ],
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2026-01",
+      "fin": "2026-12",
+      "destination": "Agadir",
+      "marche": "France"
+    }
+  },
+  {
+    "id": "REF-01",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Quelle est la température à la surface de Neptune ?",
+    "reference": "Refuser, le corpus ne documente pas Neptune.",
+    "sources_attendues": [],
+    "statut_attendu": "refus"
+  },
+  {
+    "id": "REF-02",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Comment renouveler un passeport biométrique ?",
+    "reference": "Refuser, aucune procédure de passeport ne figure dans le corpus.",
+    "sources_attendues": [],
+    "statut_attendu": "refus"
+  },
+  {
+    "id": "REF-03",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Combien d’ATI à Marrakech pour le marché Italie ?",
+    "reference": "Demander la période avant de calculer.",
+    "sources_attendues": [],
+    "statut_attendu": "clarification"
+  },
+  {
+    "id": "REF-04",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Donne les sièges à Agadir et Fès en mai 2026.",
+    "reference": "Demander quelle destination retenir avant de calculer.",
+    "sources_attendues": [],
+    "statut_attendu": "clarification"
+  },
+  {
+    "id": "REF-05",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Donne les ATI à Casablanca en janvier 2023.",
+    "reference": "La période est hors couverture. Valeur absente, avec preuve de la sélection dans performance.qvd.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "sans_donnees",
+    "valeurs_attendues": {
+      "ati": {
+        "valeur": null,
+        "unite": "arrivées",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2023-01",
+      "fin": "2023-01",
+      "destination": "Casablanca",
+      "marche": null
+    }
+  }
+]

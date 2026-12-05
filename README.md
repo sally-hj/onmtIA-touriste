@@ -169,3 +169,197 @@ Pour la question sur Neptune, les trois distances étaient comprises entre
 seuil (0,587), mais les extraits ne contenaient aucune valeur pour ce filtre.
 
 > Les extraits retrouvés sont insuffisants pour répondre à cette question.
+
+## Phase 3 — Chat FastAPI
+
+Avec les deux modèles Ollama de la phase 2 disponibles et Ollama en cours
+d’exécution, lancez ces commandes depuis la racine du dépôt.
+
+```sh
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m app.rag indexer
+./.venv/bin/python -m pytest -q
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Ouvrez [le chat local](http://127.0.0.1:8000/) ou
+[Swagger](http://127.0.0.1:8000/docs). La page propose une question
+documentaire, une question intermodules et une courte note de synthèse.
+Lors d’une clarification, complétez la question dans le champ avant
+de la renvoyer. Chaque requête est indépendante.
+
+```sh
+curl -sS http://127.0.0.1:8000/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Croise les ATI, les sièges et le budget engagé à Marrakech en août 2025 pour le marché France."}'
+```
+
+Le JSON accepte `question`, le format facultatif `reponse` ou `note`, et un
+objet facultatif `filtres`. Des filtres structurés pilotent directement
+le parcours chiffré. Pour la croissance, ajoutez une période `reference`
+dans `filtres`. Un exemple de sélection intermodules suit.
+
+```json
+{
+  "question": "Rédige une courte note de synthèse intermodules.",
+  "format": "note",
+  "filtres": {
+    "indicateur": "croise",
+    "periode": {"debut": "2025-08", "fin": "2025-08"},
+    "destination": "Marrakech",
+    "marche": "France"
+  }
+}
+```
+
+Le routage en texte libre reconnaît les formulations françaises courantes,
+les années et les mois explicites. Par exemple, « août 2025 » sélectionne
+un mois et « 2025 » sélectionne l’année entière. Les bornes sont inclusives.
+L’absence d’un filtre géographique agrège la dimension. Une période absente,
+des filtres concurrents ou des mots inexpliqués sur le parcours chiffré
+donnent une clarification. Les schémas valident les codes, les villes,
+les marchés, les mois et l’ordre des bornes. Un corps JSON invalide
+reçoit HTTP 422. Un mois valide hors couverture peut donner `sans_donnees`.
+Le seul exemple darija vérifié est la formulation mixte
+« Ch7al les ATI à Fès en janvier 2025 ? ».
+
+### Origine des réponses
+
+- **Documentation**. EmbeddingGemma et Chroma retrouvent les extraits.
+  Qwen compose une réponse à partir des passages retenus. Python vérifie
+  les identifiants et compare les phrases complètes aux extraits cités.
+  Si le texte proposé diffère, Python affiche les passages cités tels
+  qu’ils sont dans le corpus. Sans preuves suffisantes, le chat refuse.
+- **Valeurs**. Le moteur Python lit, valide et joint les trois QVD, puis
+  applique les filtres et les formules de la phase 1. Qwen reçoit des
+  phrases déjà calculées et peut les ordonner pour la réponse ou la
+  note. Toute ligne proposée qui diffère des phrases vérifiées déclenche
+  le rendu Python. Les champs de `donnees.indicateurs` fournissent les
+  valeurs numériques de référence, les unités, les formules, les
+  filtres et les fichiers et champs sources. La page affiche ces
+  preuves directement. L’affichage arrondit les ratios à quatre
+  décimales au maximum.
+- **Indisponibilité**. Ollama dispose d’un délai HTTP de 25 secondes
+  pour les appels de recherche et de génération. Un délai côté
+  documentaire donne HTTP 504. Un fournisseur ou une source
+  indisponible donne HTTP 503 si la réponse ne peut pas être produite.
+  Côté chiffré, une panne de rédaction conserve les preuves calculées
+  et indique le repli dans `statut_redaction`.
+
+Avec les QVD fournis, Marrakech, marché France, août 2025, donne 1 261
+arrivées (`performance.qvd`, `ati`), 3 003 sièges (`commercial.qvd`,
+`sieges`) et 340 416 MAD engagés (`finance.qvd`, `budget_engage_mad`).
+Les ratios du même périmètre divisent le budget par les arrivées et
+les arrivées par les sièges. La formulation mixte sur Fès a donné
+5 273 arrivées, soit la somme de `ati` en janvier 2025 sur tous les
+marchés dans `performance.qvd`.
+
+## Phase 4 — Évaluation RAGAS et suivi MLflow
+
+Le fichier [evaluation/cas.json](evaluation/cas.json) contient 25 cas en
+français. Quatre cas servent au réglage et 21 au bilan. Le lot évalué compte
+8 questions documentaires, 6 KPI, 2 questions intermodules et 5 cas
+d’abstention. Les références documentaires sont annotées à partir des
+Markdown. Les références numériques proviennent d’une lecture directe
+des colonnes QVD et d’un calcul indépendant de la réponse du chat.
+
+### Lancer et consulter les runs
+
+Depuis la racine, avec Ollama et les deux modèles locaux de la phase 2
+disponibles, exécutez les commandes suivantes.
+
+```sh
+source .venv/bin/activate
+python -m pip install -r requirements-eval.txt
+python -m evaluation.runner --top-k 3 5
+mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5001
+```
+
+Dans [MLflow local](http://127.0.0.1:5001), ouvrez l’expérience
+`ONMT IA Touriste - Phase 4`. Les deux runs partagent l’identifiant de lot.
+Le runner affiche le dossier `artifacts/evaluation/<lot>/`. Dans chaque
+sous-dossier `top_3` ou `top_5`, `cas.json` contient les questions, réponses,
+extraits classés, citations, valeurs, références, erreurs et temps par cas.
+`resume.json` contient les versions, les empreintes, la configuration,
+les scores et les identifiants retenus pour chaque moyenne.
+Les fichiers de réglage et les exports par cas sont aussi attachés aux
+runs MLflow.
+
+### Méthode de comparaison
+
+Le runner reconstruit l’index depuis le corpus, puis examine les seuils
+0,45, 0,60 et 0,70 sur les quatre cas de réglage. Un cas documentaire est
+réussi si au moins une source attendue passe le seuil. Un cas hors corpus
+est réussi si aucun extrait ne le passe. En cas d’égalité, le seuil le plus
+proche de celui de la phase 2, 0,60, est retenu. Le seuil est ensuite fixé
+pour les deux configurations. Le corpus, les QVD, les questions et les
+modèles sont identiques. Seul `top_k` varie.
+
+[Les métriques RAGAS](https://docs.ragas.io/en/latest/concepts/metrics/available_metrics/context_precision/)
+utilisent l’API `metrics.collections` de RAGAS 0.4.4.
+
+- **Fidélité**. Le juge vérifie les affirmations à partir des extraits
+  effectivement retenus et fournis au chat.
+- **Pertinence de la réponse**. Le juge reformule une question à partir de
+  la réponse, puis EmbeddingGemma compare cette question à l’originale.
+  Le runner utilise une reformulation par réponse.
+- **Précision des contextes**. Le juge compare les candidats classés avant
+  seuil à la réponse de référence. La métrique favorise les contextes
+  utiles placés en tête. Elle s’applique également si la recherche a
+  trouvé des candidats et que le chat a refusé de répondre.
+
+Les moyennes comparent les identifiants disposant d’un score fini dans les
+deux runs pour la métrique concernée. La fidélité et la pertinence exigent
+d’abord une réponse étayée des deux côtés. Les exports distinguent cas
+non admissibles, tentatives, scores obtenus et erreurs. Aucun score
+manquant n’est converti en zéro.
+
+Pour les KPI et les cas intermodules, les contrôles comparent chaque
+valeur et unité, les fichiers et champs attendus ainsi que les filtres.
+Les entiers sont comparés exactement et les ratios à une tolérance
+relative et absolue de `1e-9`. Pour les cas documentaires, la citation
+doit appartenir aux sources annotées. Pour les cas d’abstention, le
+statut attendu distingue refus, clarification et absence de données.
+Les sources sont également contrôlées sur ces cas, y compris la preuve
+du filtre hors couverture lorsqu’elle est attendue.
+
+Le juge par défaut est `qwen2.5:3b`, également utilisé par le chat.
+La pertinence utilise `embeddinggemma:300m`. Le juge peut se montrer
+indulgent envers des réponses issues du même modèle. Les scores sont
+propres à ce petit jeu synthétique, et la latence inclut les appels au
+service local. Les configurations s’exécutent dans l’ordre indiqué, ce
+qui peut donner un avantage au modèle déjà chargé.
+
+### Résultats observés le 5 décembre 2026
+
+Lot `1420dc040238`, sur macOS arm64 avec Python 3.12.16, RAGAS 0.4.4
+et MLflow 3.18.0. Le réglage a donné 2/4 à 0,45, 3/4 à 0,60 et 4/4 à 0,70.
+Les deux runs ont utilisé le seuil 0,70 et le juge `qwen2.5:3b`
+(empreinte Ollama `357c53fb659c`).
+
+| Mesure | top_k 3 | top_k 5 |
+| --- | ---: | ---: |
+| Fidélité, 3 cas appariés | 1,000 | 0,667 |
+| Pertinence, 3 cas appariés | 0,716 | 0,706 |
+| Précision des contextes, 8 cas appariés | 0,979 | 0,962 |
+| Questions documentaires avec citation attendue | 3/8 | 3/8 |
+| Valeurs et unités exactes par cas numérique | 8/8 | 8/8 |
+| Sources et filtres corrects par cas numérique | 8/8 | 8/8 |
+| Refus, clarifications et absences attendus | 5/5 | 5/5 |
+| Refus documentaires stricts attendus | 2/2 | 2/2 |
+| Sources attendues sur les cas d’abstention | 5/5 | 5/5 |
+| Latence du chat, médiane / 95e percentile | 1,37 s / 3,00 s | 1,25 s / 2,93 s |
+| Temps de notation RAGAS | 63,98 s | 90,94 s |
+| Erreurs techniques du runner et du juge | 0 | 0 |
+
+Cinq questions documentaires répondables ont reçu un refus dans chaque
+run. Pour `DOC-03`, la recherche a placé `conventions.md#cle` en tête
+et l’a transmis au modèle. Le chat a pourtant refusé de répondre.
+Sur `DOC-05`, le texte et la citation sur la croissance étaient identiques.
+Deux contextes supplémentaires sont passés dans la configuration à cinq
+candidats, et le score de fidélité est passé de 1 à 0. Avec trois réponses
+appariées, ce verdict suffit à faire varier fortement la moyenne.
+
+Les identifiants MLflow sont `0a30384d18874709a7695477eb33123b`
+pour `top_k=3` et `529265abfef74e58bb7eb355e065d081` pour `top_k=5`.
