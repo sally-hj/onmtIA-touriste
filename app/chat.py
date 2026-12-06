@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from app import rag
 from app.generate_data import DESTINATIONS, MARKETS
 from app.indicators import METRICS, analyze, validate_period
-from app.localisation import Language, LANGUAGE_NAMES, TEXT, dms_question, folded, numeric_prompt
+from app.localisation import Language, LANGUAGE_NAMES, TEXT, dms_question, effective_language, folded, numeric_prompt
 from app.synthesis import Synthesis, build_synthesis, result_line, synthesis_text
 
 TIMEOUT = 25.0
@@ -45,6 +45,7 @@ ALIASES = {
 METRIC_PATTERN = re.compile(
     r"\b(?:" + "|".join(f"(?P<{key}>{pattern})" for key, pattern in ALIASES.items()) + r")\b"
 )
+QUANTITY_PATTERN = re.compile(r"\b(combien|ch7al|quel total|valeur|croise\w*)\b")
 MONTHS = ("janvier", "fevrier", "mars", "avril", "mai", "juin",
           "juillet", "aout", "septembre", "octobre", "novembre", "decembre")
 DATE_PATTERN = re.compile(
@@ -228,7 +229,7 @@ def natural_selection(question):
         r"\b(formule|definition|signifie|conventions?|difference|champ|colonne|comment calcul\w*|"
         r"qu'est-ce que|a quoi correspond)\b", text,
     )
-    explicit_value = re.search(r"\b(combien|ch7al|quel total|valeur|croise\w*)\b", text)
+    explicit_value = QUANTITY_PATTERN.search(text)
     numeric = explicit_value or re.search(r"\b(donne|affiche|intermodules?)\b", text)
     note = "note de synthese" in text
     has_date = bool(DATE_PATTERN.search(text))
@@ -452,10 +453,10 @@ def resolve_selection(request):
             raise Clarification(TEXT[request.langue]["selection_help"])
         return None, None
     canonical = normalize(question)
-    # En texte libre, un indicateur daté peut être calculé depuis l’écran documentaire.
+    # Une quantité explicite sans date doit aussi atteindre la clarification chiffrée.
     # Le parseur conserve la distinction entre une formule et une demande de valeur.
     if request.parcours == "documentaire" and not (
-        METRIC_PATTERN.search(canonical) and DATE_PATTERN.search(canonical)
+        METRIC_PATTERN.search(canonical) and (DATE_PATTERN.search(canonical) or QUANTITY_PATTERN.search(canonical))
     ):
         return None, None
     parts = re.split(r"\b(?:par rapport a|versus|vs)\b\s*\.?\s*", canonical)
@@ -498,6 +499,10 @@ def build_comparison(data, baseline, period):
 
 
 def chat(request, model_factory=ollama_model, retrieve=documentary_search):
+    if request.filtres is None:
+        detected = effective_language(request.question, request.langue)
+        if detected != request.langue:
+            request = request.model_copy(update={"langue": detected})
     lang = request.langue
     labels = TEXT[lang]
     try:

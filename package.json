@@ -1,0 +1,12 @@
+{
+  "name": "onmt-ia-touriste-web",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/web/*.test.cjs",
+    "test:coverage": "c8 --include app/web/chat.js --reporter text --reporter lcov --reports-dir coverage npm test"
+  },
+  "devDependencies": {
+    "c8": "10.1.3",
+    "jsdom": "26.1.0"
+  }
+}

@@ -7,6 +7,7 @@ const language = $("#language");
 const paths = [...document.querySelectorAll("[data-path]")];
 const pathLabels = { documentaire: "doc", analyse: "analysis", rapport: "report" };
 const rtl = ["ar", "ary"];
+const htmlLanguage = lang => lang === "ary" ? "ar-MA" : lang;
 let path = "documentaire";
 let catalog;
 
@@ -233,7 +234,7 @@ function updatePath() {
 function localize() {
   const lang = language.value;
   const labels = localized(lang);
-  document.documentElement.lang = lang;
+  document.documentElement.lang = htmlLanguage(lang);
   document.documentElement.dir = rtl.includes(lang) ? "rtl" : "ltr";
   document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = labels[el.dataset.i18n]; });
   document.querySelectorAll("#destination option[value], #market option[value]").forEach(option => {
@@ -290,7 +291,7 @@ async function start() {
     const labels = localized(payload.langue);
     const stream = $(`[data-stream="${path}"]`);
     const exchange = add(stream, "article", "", "exchange");
-    exchange.lang = payload.langue;
+    exchange.lang = htmlLanguage(payload.langue);
     exchange.dir = rtl.includes(payload.langue) ? "rtl" : "ltr";
     const user = add(exchange, "section", "", "message user-message");
     add(user, "h3", labels.user);
@@ -303,9 +304,13 @@ async function start() {
       });
       const data = await response.json();
       if (typeof data.reponse !== "string") throw new Error();
+      const answerLanguage = Object.hasOwn(catalog, data.langue) ? data.langue : payload.langue;
+      const answerLabels = localized(answerLanguage);
       assistant = add(exchange, "section", "", "message assistant-message");
-      add(assistant, "h3", labels.assistant);
-      displayResult(assistant, data, payload, labels);
+      assistant.lang = htmlLanguage(answerLanguage);
+      assistant.dir = rtl.includes(answerLanguage) ? "rtl" : "ltr";
+      add(assistant, "h3", answerLabels.assistant);
+      displayResult(assistant, data, { ...payload, langue: answerLanguage }, answerLabels);
     } catch {
       assistant ??= add(exchange, "section", labels.assistant, "message assistant-message");
       add(assistant, "p", labels.error, "state state-error");

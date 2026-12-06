@@ -243,3 +243,42 @@ def test_growth_formula_stays_documentary(api, mode):
     assert result["route"] == "documentaire"
     assert result["donnees"] is None
     retriever.assert_called_once_with(question)
+
+
+@pytest.mark.parametrize("lang", ["fr", "en"])
+def test_english_tourist_arrivals_from_documentary_screen(api, lang):
+    client, model, retriever = api
+    result = client.post("/chat", json={
+        "question": "How many international tourist arrivals were recorded in Agadir in July 2025?",
+        "parcours": "documentaire", "langue": lang,
+    }).json()
+    assert (result["route"], result["statut"], result["langue"]) == ("chiffree", "ok", "en")
+    assert "International arrivals" in result["reponse"]
+    indicator = result["donnees"]["indicateurs"]["ati"]
+    assert indicator["valeur"] == 7065
+    assert indicator["filtres"] == {
+        "debut": "2025-07", "fin": "2025-07", "destination": "Agadir", "marche": None, "reference": None,
+    }
+    assert len(indicator["sources"]) == 1
+    assert indicator["sources"][0]["fichier"].endswith("/performance.qvd")
+    assert indicator["sources"][0]["champs"] == ["mois", "destination", "marche", "ati"]
+    retriever.assert_not_called()
+    model.invoke.assert_not_called()
+
+
+def test_documentary_screen_distinguishes_missing_period_from_no_data(api):
+    client, model, retriever = api
+    clarify = client.post("/chat", json={
+        "question": "Combien de nuitées à Agadir ?", "parcours": "documentaire",
+    }).json()
+    assert (clarify["route"], clarify["statut"]) == ("chiffree", "clarification")
+    assert clarify["reponse"].count("Quelle période") == 1
+    assert clarify["donnees"] is None
+    absent = client.post("/chat", json={
+        "question": "Combien d’ATI à Agadir en janvier 2027 ?", "parcours": "documentaire",
+    }).json()
+    assert (absent["route"], absent["statut"]) == ("chiffree", "sans_donnees")
+    assert absent["donnees"]["indicateurs"]["ati"]["statut"] == "aucune_ligne"
+    assert absent["donnees"]["indicateurs"]["ati"]["valeur"] is None
+    retriever.assert_not_called()
+    model.invoke.assert_not_called()
