@@ -1,10 +1,12 @@
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.chat import ChatRequest, ChatResponse, chat, documentary_search, ollama_model
+from app.chat import ChatRequest, ChatResponse, Clarification, chat, documentary_search, ollama_model, resolve_selection
+from app.localisation import TEXT
+from app.report import render_pdf
 
 app = FastAPI(title="ONMT IA Touriste")
 WEB = Path(__file__).with_name("web")
@@ -42,3 +44,25 @@ def post_chat(
     elif result.statut in {"sources_indisponibles", "fournisseur_indisponible"}:
         response.status_code = 503
     return result
+
+
+@app.post("/rapport.pdf", response_class=Response, responses={
+    200: {"content": {"application/pdf": {}}, "description": "Rapport de synthèse"},
+})
+def download_report(request: ChatRequest) -> Response:
+    labels = TEXT[request.langue]
+    request = request.model_copy(update={"format": "note", "parcours": "rapport"})
+    try:
+        selection, _ = resolve_selection(request)
+    except Clarification as error:
+        raise HTTPException(422, labels["selection_help"]) from error
+    if selection is None:
+        raise HTTPException(422, labels["selection_help"])
+    result = chat(request, model_factory=None)
+    if result.note is None:
+        status = 503 if result.statut == "sources_indisponibles" else 422
+        raise HTTPException(status, labels.get(result.statut, labels["selection_help"]))
+    return Response(
+        content=render_pdf(result), media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="rapport-onmt-{request.langue}.pdf"'},
+    )
