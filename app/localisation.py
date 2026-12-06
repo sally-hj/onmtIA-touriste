@@ -31,7 +31,7 @@ COMMON = {
     "royaume-uni": ("united kingdom", "uk", "reino unido", "birleşik krallık", "المملكة المتحدة"),
 }
 METRIC_WORDS = {
-    "ati": ("international arrivals", "arrivals", "llegadas internacionales", "llegadas", "uluslararası varış", "varış", "الوافدين الدوليين", "الوافدون الدوليون", "وافد دولي", "الوافدين", "الوافدون", "وافد", "ati"),
+    "ati": ("international tourist arrivals", "international arrivals", "arrivals", "llegadas internacionales", "llegadas", "uluslararası varış", "varış", "الوافدين الدوليين", "الوافدون الدوليون", "وافد دولي", "الوافدين", "الوافدون", "وافد", "ati"),
     "nuitees": ("overnight stays", "nights", "pernoctaciones", "noches", "geceleme", "gecelemeler", "الليالي السياحية", "ليالي المبيت", "ليلة", "الليالي"),
     "dms": ("average length of stay", "length of stay", "estancia media", "duración media de la estancia", "ortalama kalış süresi", "متوسط مدة الإقامة", "معدل مدة الإقامة", "dms"),
     "sieges": ("airline seats", "air seats", "seats", "asientos aéreos", "asientos", "uçak koltukları", "koltuk", "المقاعد الجوية", "مقاعد", "بلايص الطيارة", "بلاصة"),
@@ -46,7 +46,7 @@ METRIC_WORDS = {
     "combien": ("how many", "how much", "cuántas", "cuántos", "cuánto", "kaç", "كم", "شحال", "ch7al"),
 }
 STOP = {
-    "en": "were are was is there in from for the market of at did total please give show me count number during and",
+    "en": "were are was is recorded there in from for the market of at did total please give show me count number during and",
     "es": "hubo hay cuente en de del desde para el la las los mercado por favor muestre dame durante número total y",
     "tr": "için döneminde ayında yılında pazarı pazarından pazarında ve adet sayısı toplam göster lütfen",
     "ar": "عدد في من سوق السوق الوجهة خلال لشهر شهر سنة عام و ما هو هي قيمة إجمالي",
@@ -89,6 +89,13 @@ def plain(text):
 
 def dms_question(question, lang):
     return plain(question) == plain(TEXT[lang]["doc_query"])
+
+
+def effective_language(question, lang):
+    """Un début de question quantitatif anglais peut remplacer le français par défaut."""
+    if lang == "fr" and re.match(r"^(?:please\s*,?\s+)?how (?:many|much)\b", folded(question).strip()):
+        return "en"
+    return lang
 
 
 def numeric_prompt(question, lang):

@@ -591,3 +591,29 @@ les mêmes périodes et agrègent tous les marchés. « Comment calcule-t-on
 la croissance des ATI ? » interroge la documentation. Lancez l’API comme
 ci-dessus et utilisez `./.venv/bin/python -m pytest -q tests/test_chat.py`
 pour rejouer les tests de routage.
+
+### Couverture JavaScript et vérification dans la PR
+
+Avec Node.js 24, lancez les deux suites depuis la racine du dépôt.
+
+```sh
+source .venv/bin/activate
+python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:coverage.xml
+npm ci
+npm run test:coverage
+```
+
+Les tests web exécutent `app/web/chat.js` avec le HTML réel et des réponses
+HTTP simulées. c8 écrit `coverage/lcov.info`. GitHub Actions génère le LCOV
+et `coverage.xml` avant le scan et les conserve dans les artefacts
+`couverture-javascript` et `couverture-python`. Dans la PR, vérifiez la
+réussite des deux suites, l’import des deux chemins de rapport dans le
+journal Sonar, la résolution de `Web:S5254` et le Quality Gate du nouveau
+code. Les seuils et les répertoires `app/` et `tests/` sont conservés.
+
+Le choix « الدارجة المغربية » envoie toujours `ary` à l’API. Le HTML
+annonce `ar-MA` et l’interface s’affiche de droite à gauche. En saisie
+libre, un début anglais explicite comme « How many… » peut remplacer le
+français par défaut. Une demande explicite de quantité sans période
+déclenche une clarification. Une période valide hors couverture garde
+le statut `sans_donnees`.
