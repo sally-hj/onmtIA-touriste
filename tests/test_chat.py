@@ -203,3 +203,43 @@ def test_growth_has_reference_and_darija_question_is_supported(api):
     darija = client.post("/chat", json={"question": "Ch7al les ATI à Fès en janvier 2025 ?"}).json()
     assert darija["statut"] == "ok"
     assert darija["donnees"]["indicateurs"]["ati"]["filtres"]["destination"] == "Fès"
+
+
+@pytest.mark.parametrize("mode", ["documentaire", "analyse", None])
+def test_growth_uses_same_qvd_proof_for_full_name_and_ati(api, mode):
+    client, _, retriever = api
+    questions = [
+        "Quelle est la croissance des arrivées touristiques internationales à Fès en janvier 2025 par rapport à janvier 2024 ?",
+        "Croissance des ATI à Fès en 2025-01 par rapport à 2024-01",
+        "Croissance des ATI à Fès en janvier 2025 par rapport à janvier 2024",
+        "Croissance des arrivées touristiques internationales à Fès en 2025-01 par rapport à 2024-01",
+    ]
+    checked = []
+    for question in questions:
+        response = client.post("/chat", json={"question": question, "parcours": mode})
+        assert response.status_code == 200
+        result = response.json()
+        assert (result["route"], result["statut"]) == ("chiffree", "ok")
+        checked.append(result["donnees"]["indicateurs"]["croissance"])
+
+    proof = checked[0]
+    assert all(item == proof for item in checked)
+    assert proof["valeur"] == pytest.approx(5.968649517684887)
+    assert proof["filtres"] == {
+        "debut": "2025-01", "fin": "2025-01", "destination": "Fès", "marche": None,
+        "reference": {"debut": "2024-01", "fin": "2024-01", "destination": "Fès", "marche": None},
+    }
+    assert len(proof["sources"]) == 1
+    assert proof["sources"][0]["fichier"].endswith("/performance.qvd")
+    assert proof["sources"][0]["champs"] == ["mois", "destination", "marche", "ati"]
+    retriever.assert_not_called()
+
+
+@pytest.mark.parametrize("mode", ["documentaire", None])
+def test_growth_formula_stays_documentary(api, mode):
+    client, _, retriever = api
+    question = "Comment calcule-t-on la croissance des ATI ?"
+    result = client.post("/chat", json={"question": question, "parcours": mode}).json()
+    assert result["route"] == "documentaire"
+    assert result["donnees"] is None
+    retriever.assert_called_once_with(question)
