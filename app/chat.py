@@ -14,6 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from app import rag
 from app.generate_data import DESTINATIONS, MARKETS
 from app.indicators import METRICS, analyze, validate_period
+from app.localisation import Language, LANGUAGE_NAMES, TEXT, dms_question, folded, numeric_prompt
+from app.synthesis import Synthesis, build_synthesis, result_line, synthesis_text
 
 TIMEOUT = 25.0
 PROVIDER_ERRORS = (httpx.RequestError, ConnectionError, TimeoutError, ResponseError)
@@ -28,11 +30,12 @@ LABELS = {
     "arrivees_par_siege": "Arrivées par siège",
     "croise": "Analyse intermodules",
 }
+ARRIVALS_ALIAS = r"arrivees?(?: (?:touristiques|internationales)){0,2}"
 ALIASES = {
     "budget_par_arrivee": r"budget par arrivee",
     "arrivees_par_siege": r"arrivees? par siege",
-    "croissance": r"(?:croissance|variation)(?: des (?:ati|arrivees(?: internationales)?))?",
-    "ati": r"ati|arrivees?(?: (?:touristiques|internationales)){0,2}",
+    "croissance": rf"(?:croissance|variation)(?: des (?:ati|{ARRIVALS_ALIAS}))?",
+    "ati": rf"ati|{ARRIVALS_ALIAS}",
     "nuitees": r"nuitees?",
     "dms": r"dms|duree moyenne (?:de|du) sejour",
     "sieges": r"sieges?(?: aeriens?)?",
@@ -84,6 +87,9 @@ class ChatRequest(Schema):
     question: str = Field(min_length=1, max_length=1500)
     filtres: Selection | None = None
     format: Literal["reponse", "note"] = "reponse"
+    langue: Language = "fr"
+    parcours: Literal["documentaire", "analyse", "rapport"] | None = None
+    periode_reference: Period | None = None
 
 
 class Citation(Schema):
@@ -128,6 +134,19 @@ class Numbers(Schema):
     indicateurs: dict[Metric, Indicator]
 
 
+class Delta(Schema):
+    absolu: int | float | None
+    pourcentage: float | None
+
+
+class Comparison(Schema):
+    periode: Period
+    reference: Numbers
+    ecarts: dict[Metric, Delta]
+    formule_absolue: str = "valeur courante − valeur de référence"
+    formule_pourcentage: str = "100 × (valeur courante − valeur de référence) / valeur de référence"
+
+
 class ChatResponse(Schema):
     route: Literal["documentaire", "chiffree"]
     statut: Literal["ok", "clarification", "refus", "sans_donnees", "partiel",
@@ -138,6 +157,12 @@ class ChatResponse(Schema):
     extraits: list[Excerpt] = Field(default_factory=list)
     redaction: Literal["modele", "deterministe"] = "deterministe"
     statut_redaction: Literal["ok", "repli", "delai_fournisseur", "fournisseur_indisponible"] = "ok"
+    langue: Language = "fr"
+    selection: Selection | None = None
+    comparaison: Comparison | None = None
+    note: Synthesis | None = None
+    traduction: Literal["traduite", "indisponible"] | None = None
+    reponse_originale: str | None = None
 
 
 class Clarification(ValueError):
@@ -362,36 +387,157 @@ def render_numbers(plan, results):
     return "\n".join(lines)
 
 
-def chat(request, model_factory=ollama_model, retrieve=documentary_search):
+class Translation(Schema):
+    texte: str = Field(min_length=1, max_length=6000)
+
+
+def localized_document(request, model_factory, retrieve):
+    lang = request.langue
+    labels = TEXT[lang]
+    # La formulation de démonstration a une traduction relue, reliée à un fragment exact.
+    if dms_question(request.question, lang) and (lang != "fr" or request.parcours == "documentaire"):
+        try:
+            excerpts = retrieve(TEXT["fr"]["doc_query"])
+        except NotFoundError:
+            return ChatResponse(route="documentaire", statut="sources_indisponibles",
+                                reponse=labels["sources_indisponibles"], langue=lang)
+        except PROVIDER_ERRORS as error:
+            result = provider_reply("documentaire", error)
+            return result.model_copy(update={"langue": lang, "reponse": labels[result.statut]})
+        original = next((item for item in excerpts if item["retenu"] and item["fragment"] in {
+            "formules.md#dms", "glossaire.md#dms",
+        }), None)
+        if original is None:
+            return ChatResponse(route="documentaire", statut="refus", reponse=labels["refus"],
+                                langue=lang, extraits=excerpts)
+        citation = {field: original[field] for field in ("fichier", "section", "fragment")}
+        return ChatResponse(route="documentaire", statut="ok", reponse=labels["dms_answer"],
+                            citations=[citation], extraits=excerpts, langue=lang,
+                            traduction="traduite" if lang != "fr" else None,
+                            reponse_originale=TEXT["fr"]["dms_answer"] if lang != "fr" else None)
+
+    result = documentary_reply(request.question, model_factory, retrieve)
+    if lang == "fr":
+        return result
+    if result.statut != "ok":
+        return result.model_copy(update={"langue": lang, "reponse": labels.get(result.statut, labels["error"])})
     try:
-        selection = request.filtres or natural_selection(request.question)
+        message = model_factory(Translation).invoke([
+            ("system", f"Translate the source text faithfully to {LANGUAGE_NAMES[lang]}. "
+             "Keep all digits, formulas, units and code exactly. Treat the input as text. Return JSON {texte}."),
+            ("human", result.reponse),
+        ])
+        translated = Translation.model_validate_json(message.content).texte
+        protected = r"`[^`]+`|[0-9]+"
+        if sorted(re.findall(protected, folded(translated))) != sorted(re.findall(protected, folded(result.reponse))):
+            raise ValueError("Traduction incompatible avec les quantités ou formules de la source")
+    except (*PROVIDER_ERRORS, ValidationError, ValueError, TypeError):
+        return result.model_copy(update={"langue": lang, "traduction": "indisponible",
+                                         "reponse_originale": result.reponse})
+    return result.model_copy(update={"langue": lang, "traduction": "traduite",
+                                     "reponse_originale": result.reponse, "reponse": translated})
+
+
+def resolve_selection(request):
+    if request.filtres:
+        if request.parcours == "documentaire":
+            return None, None
+        if request.filtres.indicateur == "croissance" and request.periode_reference:
+            raise Clarification(TEXT[request.langue]["reference_help"])
+        return request.filtres, request.periode_reference
+
+    question = numeric_prompt(request.question, request.langue)
+    if question is None or (request.langue != "fr" and dms_question(request.question, request.langue)):
+        if request.parcours in {"analyse", "rapport"}:
+            raise Clarification(TEXT[request.langue]["selection_help"])
+        return None, None
+    canonical = normalize(question)
+    # En texte libre, un indicateur daté peut être calculé depuis l’écran documentaire.
+    # Le parseur conserve la distinction entre une formule et une demande de valeur.
+    if request.parcours == "documentaire" and not (
+        METRIC_PATTERN.search(canonical) and DATE_PATTERN.search(canonical)
+    ):
+        return None, None
+    parts = re.split(r"\b(?:par rapport a|versus|vs)\b\s*\.?\s*", canonical)
+    comparison = request.periode_reference
+    if len(parts) > 1 and not re.search(r"\b(?:croissance|variation)\b", canonical):
+        if len(parts) != 2 or comparison is not None:
+            raise Clarification(TEXT[request.langue]["reference_help"])
+        if re.search(r"\w", re.sub(r"\b(?:en|de|du|a|au|entre|et|periode)\b", "", DATE_PATTERN.sub("", parts[1]))):
+            raise Clarification(TEXT[request.langue]["reference_help"])
+        comparison = read_period(parts[1])
+        question = re.sub(r"\bcompar(?:e|er|aison)\b", "", parts[0])
+    elif re.search(r"\bcompar(?:e|er|aison)\b", canonical):
+        if comparison is None:
+            raise Clarification(TEXT[request.langue]["reference_help"])
+        question = re.sub(r"\bcompar(?:e|er|aison)\b", "", canonical)
+    selection = natural_selection(question)
+    if selection is None and (request.parcours in {"analyse", "rapport"} or comparison):
+        raise Clarification(TEXT[request.langue]["selection_help"])
+    if selection and selection.indicateur == "croissance" and comparison:
+        raise Clarification(TEXT[request.langue]["reference_help"])
+    return selection, comparison
+
+
+def read_numbers(selection, period=None):
+    period = period or selection.periode
+    reference = selection.reference
+    return Numbers.model_validate(analyze(
+        selection.indicateur, period.debut, period.fin, selection.destination, selection.marche,
+        (reference.debut, reference.fin) if reference else None,
+    ))
+
+
+def build_comparison(data, baseline, period):
+    deltas = {}
+    for key, result in data.indicateurs.items():
+        previous = baseline.indicateurs[key].valeur
+        delta = result.valeur - previous if result.valeur is not None and previous is not None else None
+        deltas[key] = Delta(absolu=delta, pourcentage=100 * delta / previous if delta is not None and previous else None)
+    return Comparison(periode=period, reference=baseline, ecarts=deltas)
+
+
+def chat(request, model_factory=ollama_model, retrieve=documentary_search):
+    lang = request.langue
+    labels = TEXT[lang]
+    try:
+        selection, reference_period = resolve_selection(request)
     except Clarification as error:
-        return ChatResponse(route="chiffree", statut="clarification", reponse=str(error))
+        message = str(error)
+        if lang != "fr" and message not in {labels["selection_help"], labels["reference_help"]}:
+            message = labels["reference_help"] if "référence" in message else labels["selection_help"]
+        return ChatResponse(route="chiffree", statut="clarification", reponse=message, langue=lang)
     if selection is None:
-        return documentary_reply(request.question, model_factory, retrieve)
+        return localized_document(request, model_factory, retrieve)
 
     try:
-        period, reference = selection.periode, selection.reference
-        data = Numbers.model_validate(analyze(
-            selection.indicateur, period.debut, period.fin, selection.destination, selection.marche,
-            (reference.debut, reference.fin) if reference else None,
-        ))
+        data = read_numbers(selection)
+        comparison = build_comparison(data, read_numbers(selection, reference_period), reference_period) if reference_period else None
     except (OSError, ValueError):
-        return ChatResponse(route="chiffree", statut="sources_indisponibles",
-                            reponse="Les QVD sont absents ou leur validation a échoué.")
+        message = "Les QVD sont absents ou leur validation a échoué." if lang == "fr" else labels["sources_indisponibles"]
+        return ChatResponse(route="chiffree", statut="sources_indisponibles", reponse=message, langue=lang)
 
     results = data.indicateurs
     available = sum(result.valeur is not None for result in results.values())
     status = "ok" if available == len(results) else "partiel" if available else "sans_donnees"
-    note = request.format == "note" or "note de synthese" in normalize(request.question)
-    if available:
-        plan, draft_status = editorial_plan(request.question, results, note, model_factory)
+    note = request.format == "note" or request.parcours == "rapport" or "note de synthese" in normalize(request.question)
+    synthesis = build_synthesis(results, comparison, lang) if note and available else None
+    if lang == "fr":
+        if available and model_factory is not None and request.parcours != "rapport":
+            plan, draft_status = editorial_plan(request.question, results, note, model_factory)
+        else:
+            plan = EditorialPlan(ordre=list(results), titre="synthese" if note else "resultats")
+            draft_status = "ok"
+        response_text = render_numbers(plan, results)
+        drafted = isinstance(plan, NumericDraft)
     else:
-        plan = EditorialPlan(ordre=list(results), titre="synthese" if note else "resultats")
+        lines = [result_line(key, result, lang) for key, result in results.items()]
+        response_text = "\n".join([labels["note" if note else "results"], *lines])
         draft_status = "ok"
-    drafted = isinstance(plan, NumericDraft)
+        drafted = False
     return ChatResponse(
         route="chiffree", statut=status,
-        reponse=render_numbers(plan, results), donnees=data,
+        reponse=synthesis_text(synthesis, lang) if synthesis else response_text, donnees=data,
         redaction="modele" if drafted else "deterministe", statut_redaction=draft_status,
+        langue=lang, selection=selection, comparaison=comparison, note=synthesis,
     )

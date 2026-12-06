@@ -514,3 +514,80 @@ Le contrôle final accepte la formule des champs ou son équivalent textuel,
 et conserve l’exigence de citation. Les rapports JSON, journaux k6,
 journaux Uvicorn, relevés Ollama et le rapport de couverture sont conservés
 localement dans `artifacts/phase5/`.
+
+## Démonstration locale — Analyse, note et PDF
+
+Avec Ollama actif et les deux modèles de la phase 2 installés, lancez depuis
+la racine du dépôt les commandes suivantes.
+
+```sh
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m app.rag indexer
+./.venv/bin/python -m pytest -q
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Ouvrez [l’interface locale](http://127.0.0.1:8000/). Choisissez la langue,
+puis l’un des trois parcours.
+
+- **Question documentaire**. Le corpus français est interrogé et les
+  citations conservent leur fichier, section et identifiant. Les extraits
+  restent affichés dans leur version originale. Une traduction de réponse
+  est identifiée comme telle. La formulation de démonstration sur la DMS
+  utilise des traductions relues et vérifie que le fragment source est présent.
+  Les autres questions passent par la recherche multilingue et, si nécessaire,
+  la traduction avec Ollama. Si elle échoue, la réponse est marquée comme
+  originale en français.
+- **Analyse intermodules**. Sélectionnez la période, la destination et le
+  marché pour afficher le tableau et les preuves. Les champs structurés sont
+  adaptés aux périmètres précis. Le mode **Votre question** accepte aussi du
+  texte libre pour les indicateurs et le vocabulaire reconnus. L’ambiguïté
+  déclenche une clarification. Pour une comparaison, cochez l’option et
+  indiquez les deux bornes de la période de référence.
+- **Rapport**. Avec la même sélection, la note comporte un résumé exécutif,
+  les faits saillants, leur lecture et les points à vérifier. Les liens des
+  constats ouvrent les preuves correspondantes. Le téléchargement envoie la
+  sélection validée au serveur, qui relit les QVD et compose le PDF depuis
+  le même calcul Python. Le document affiche le caractère synthétique des
+  données, les filtres, la note, le tableau, les formules et les sources.
+  Les dates ISO et les codes techniques restent de gauche à droite dans
+  un rapport arabe. FPDF2 utilise HarfBuzz et les polices DejaVu incluses
+  avec leur licence.
+
+Le contrat de `POST /chat` conserve ses champs historiques. Les nouveaux
+champs facultatifs de requête sont `langue`, `parcours` et `periode_reference`.
+La langue par défaut reste le français. Les réponses peuvent aussi fournir
+`selection`, `comparaison`, `note`, `traduction` et `reponse_originale`.
+`POST /rapport.pdf` accepte le même corps de requête et recalcule la note
+côté serveur. Une comparaison renvoie les preuves des deux périodes et
+les écarts absolus et relatifs. L’écart relatif reste indisponible pour
+une référence nulle, et les deux écarts sont absents si l’une des valeurs
+manque.
+
+La langue est choisie manuellement. Le français, l’arabe, la darija en
+écriture arabe, l’anglais, l’espagnol et le turc sont disponibles.
+Chaque exemple documentaire localisé et une question en texte libre
+sur les ATI ont été vérifiés dans Chromium. La reconnaissance couvre
+le vocabulaire du prototype. Les variantes dialectales et les
+formulations libres complexes peuvent demander une reformulation.
+
+Pour Marrakech, marché France, en août 2025, l’analyse, la note et les
+PDF ont concordé sur 1 261 arrivées (`performance.qvd`, `ati`),
+3 003 sièges (`commercial.qvd`, `sieges`) et 340 416 MAD engagés
+(`finance.qvd`, `budget_engage_mad`). Par rapport à août 2024,
+le total des ATI passe de 1 996 à 1 261, soit −735 arrivées
+et −36,82 %. Les PDF français et arabe ont été téléchargés, ouverts
+et contrôlés localement. Le rendu arabe et le mouvement réduit ont aussi
+été vérifiés sur un écran mobile émulé.
+
+Une question saisie dans **Question documentaire** peut déclencher un
+calcul si elle désigne un indicateur et une période. Le même texte donne
+alors les mêmes preuves dans **Analyse intermodules → Votre question**.
+Par exemple, « Quelle est la croissance des arrivées touristiques
+internationales à Fès en janvier 2025 par rapport à janvier 2024 ? » et
+« Croissance des ATI à Fès en 2025-01 par rapport à 2024-01 » comparent
+les mêmes périodes et agrègent tous les marchés. « Comment calcule-t-on
+la croissance des ATI ? » interroge la documentation. Lancez l’API comme
+ci-dessus et utilisez `./.venv/bin/python -m pytest -q tests/test_chat.py`
+pour rejouer les tests de routage.
