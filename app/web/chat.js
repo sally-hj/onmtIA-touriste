@@ -291,6 +291,7 @@ async function start() {
     const labels = localized(payload.langue);
     const stream = $(`[data-stream="${path}"]`);
     const exchange = add(stream, "article", "", "exchange");
+    exchange.dataset.request = payload.filtres ? "form" : "text";
     exchange.lang = htmlLanguage(payload.langue);
     exchange.dir = rtl.includes(payload.langue) ? "rtl" : "ltr";
     const user = add(exchange, "section", "", "message user-message");

@@ -3,30 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10362d">
+  <meta name="theme-color" content="#122c2b">
   <title>ONMT IA Touriste</title>
   <link rel="stylesheet" href="/static/chat.css">
   <script src="/static/chat.js" defer></script>
 </head>
 <body>
-  <aside class="sidebar" aria-label="ONMT IA Touriste">
-    <a class="brand" href="/" aria-label="ONMT IA Touriste">
-      <span class="brand-mark" aria-hidden="true">✧</span>
-      <span>ONMT <strong>IA Touriste</strong></span>
-    </a>
-    <label class="language" for="language" data-i18n="language">Langue</label>
-    <select id="language">
-      <option value="fr" lang="fr">Français</option>
-      <option value="ar" lang="ar">العربية</option>
-      <option value="ary" lang="ar-MA">الدارجة المغربية</option>
-      <option value="en" lang="en">English</option>
-      <option value="es" lang="es">Español</option>
-      <option value="tr" lang="tr">Türkçe</option>
-    </select>
-    <p class="dataset" data-i18n="synthetic">Données synthétiques de démonstration</p>
-  </aside>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="ONMT IA Touriste">
+        <span class="brand-mark" aria-hidden="true">✧</span>
+        <span><strong>ONMT</strong><span class="brand-name">IA Touriste</span></span>
+      </a>
+      <div class="topbar-tools">
+        <p class="dataset" data-i18n="synthetic">Données synthétiques de démonstration</p>
+        <div class="language-control">
+          <label class="language" for="language" data-i18n="language">Langue</label>
+          <select id="language">
+            <option value="fr" lang="fr">Français</option>
+            <option value="ar" lang="ar">العربية</option>
+            <option value="ary" lang="ar-MA">الدارجة المغربية</option>
+            <option value="en" lang="en">English</option>
+            <option value="es" lang="es">Español</option>
+            <option value="tr" lang="tr">Türkçe</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
   <main class="main">
     <section class="welcome" aria-labelledby="title">
+      <div class="welcome-image" aria-hidden="true"></div>
       <div class="welcome-content">
         <h1 id="title" data-i18n="title">Assistant d’analyse touristique</h1>
         <p data-i18n="intro">Interrogez la documentation ou analysez les indicateurs du tourisme marocain.</p>
@@ -35,61 +42,77 @@
 
     <nav class="pathways" aria-label="Parcours">
       <button type="button" data-path="documentaire" aria-pressed="true">
-        <span class="example-icon" aria-hidden="true">ƒ</span><strong data-i18n="doc">Question documentaire</strong>
+        <span class="path-icon path-icon-doc" aria-hidden="true"></span>
+        <span class="path-copy"><strong data-i18n="doc">Question documentaire</strong><small data-i18n="path_doc_hint">Définitions et sources</small></span>
       </button>
       <button type="button" data-path="analyse" aria-pressed="false">
-        <span class="example-icon" aria-hidden="true">▥</span><strong data-i18n="analysis">Analyse intermodules</strong>
+        <span class="path-icon path-icon-analysis" aria-hidden="true"></span>
+        <span class="path-copy"><strong data-i18n="analysis">Analyse intermodules</strong><small data-i18n="path_analysis_hint">Indicateurs et comparaisons</small></span>
       </button>
       <button type="button" data-path="rapport" aria-pressed="false">
-        <span class="example-icon" aria-hidden="true">≡</span><strong data-i18n="report">Rapport</strong>
+        <span class="path-icon path-icon-report" aria-hidden="true"></span>
+        <span class="path-copy"><strong data-i18n="report">Rapport</strong><small data-i18n="path_report_hint">Synthèse et export PDF</small></span>
       </button>
     </nav>
 
-    <section class="workspace" aria-labelledby="path-title">
-      <h2 id="path-title">Question documentaire</h2>
-      <form id="chat" class="composer">
-        <div class="tool-choice" id="tool-choice" hidden>
-          <label class="check"><input type="checkbox" id="free-query"> <span data-i18n="question">Votre question</span></label>
-        </div>
-        <div id="query-fields">
-          <button id="example" class="example-chip" type="button" data-i18n="dms_example">Formule de la DMS</button>
-          <label for="question" data-i18n="question">Votre question</label>
-          <textarea id="question" rows="2" maxlength="1500" required></textarea>
-        </div>
-        <fieldset id="analysis-fields" hidden disabled>
-          <legend data-i18n="scope">Filtres</legend>
-          <div class="filter-grid">
-            <label><span data-i18n="start">Début</span><input type="month" id="start" value="2025-08" required></label>
-            <label><span data-i18n="end">Fin</span><input type="month" id="end" value="2025-08" required></label>
-            <label><span data-i18n="destination">Destination</span><select id="destination">
-              <option value="" data-i18n="all">Tous</option><option value="Agadir">Agadir</option><option value="Casablanca">Casablanca</option><option value="Fès">Fès</option>
-              <option value="Marrakech" selected>Marrakech</option>
-            </select></label>
-            <label><span data-i18n="market">Marché</span><select id="market">
-              <option value="" data-i18n="all">Tous</option><option value="Allemagne">Allemagne</option><option value="Espagne">Espagne</option><option value="France" selected>France</option>
-              <option value="Italie">Italie</option><option value="Royaume-Uni">Royaume-Uni</option>
-            </select></label>
+    <div class="workspace">
+      <section class="workspace-controls" aria-labelledby="path-title">
+        <h2 id="path-title">Question documentaire</h2>
+        <form id="chat" class="composer">
+          <div class="tool-choice" id="tool-choice" hidden>
+            <label class="check"><input type="checkbox" id="free-query"> <span data-i18n="question">Votre question</span></label>
           </div>
-          <label class="check"><input type="checkbox" id="compare"> <span data-i18n="compare">Comparer à une période de référence</span></label>
-          <fieldset id="reference-fields" class="filter-grid" hidden disabled>
-            <legend data-i18n="reference">Période de référence</legend>
-            <label><span data-i18n="start">Début</span><input type="month" id="ref-start" value="2024-08" required></label>
-            <label><span data-i18n="end">Fin</span><input type="month" id="ref-end" value="2024-08" required></label>
+          <div id="query-fields">
+            <button id="example" class="example-chip" type="button" data-i18n="dms_example">Formule de la DMS</button>
+            <label for="question" data-i18n="question">Votre question</label>
+            <textarea id="question" rows="2" maxlength="1500" required></textarea>
+          </div>
+          <fieldset id="analysis-fields" hidden disabled>
+            <legend data-i18n="scope">Filtres</legend>
+            <div class="filter-grid">
+              <label><span data-i18n="start">Début</span><input type="month" id="start" value="2025-08" required></label>
+              <label><span data-i18n="end">Fin</span><input type="month" id="end" value="2025-08" required></label>
+              <label><span data-i18n="destination">Destination</span><select id="destination">
+                <option value="" data-i18n="all">Tous</option><option value="Agadir">Agadir</option><option value="Casablanca">Casablanca</option><option value="Fès">Fès</option>
+                <option value="Marrakech" selected>Marrakech</option>
+              </select></label>
+              <label><span data-i18n="market">Marché</span><select id="market">
+                <option value="" data-i18n="all">Tous</option><option value="Allemagne">Allemagne</option><option value="Espagne">Espagne</option><option value="France" selected>France</option>
+                <option value="Italie">Italie</option><option value="Royaume-Uni">Royaume-Uni</option>
+              </select></label>
+            </div>
+            <label class="check"><input type="checkbox" id="compare"> <span data-i18n="compare">Comparer à une période de référence</span></label>
+            <fieldset id="reference-fields" class="filter-grid" hidden disabled>
+              <legend data-i18n="reference">Période de référence</legend>
+              <label><span data-i18n="start">Début</span><input type="month" id="ref-start" value="2024-08" required></label>
+              <label><span data-i18n="end">Fin</span><input type="month" id="ref-end" value="2024-08" required></label>
+            </fieldset>
           </fieldset>
-        </fieldset>
-        <div class="composer-footer"><button id="submit" type="submit" data-i18n="send">Envoyer</button></div>
-      </form>
+          <div class="composer-footer"><button id="submit" type="submit" data-i18n="send">Envoyer</button></div>
+        </form>
+      </section>
 
-      <div id="status" class="waiting" role="status" hidden>
-        <span class="waiting-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span data-i18n="waiting">L’assistant prépare sa réponse…</span>
-      </div>
-      <div class="streams">
-        <div id="answers" data-stream="documentaire" role="log" aria-label="ONMT IA Touriste"></div>
-        <div data-stream="analyse" role="log" aria-label="ONMT IA Touriste" hidden></div>
-        <div data-stream="rapport" role="log" aria-label="ONMT IA Touriste" hidden></div>
-      </div>
-    </section>
+      <section class="workspace-results" aria-labelledby="results-title">
+        <div class="results-heading">
+          <h2 id="results-title" data-i18n="results">Résultats</h2>
+          <div id="status" class="waiting" role="status" hidden>
+            <span class="waiting-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span data-i18n="waiting">L’assistant prépare sa réponse…</span>
+          </div>
+        </div>
+        <div class="empty-state">
+          <div class="empty-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p data-empty="documentaire" data-i18n="empty_doc">Posez une question pour retrouver une définition et ses sources.</p>
+          <p data-empty="analyse" data-i18n="empty_analysis">Choisissez vos filtres pour afficher les indicateurs et leurs calculs.</p>
+          <p data-empty="rapport" data-i18n="empty_report">Choisissez le périmètre de la synthèse à télécharger.</p>
+        </div>
+        <div class="streams">
+          <div id="answers" data-stream="documentaire" role="log" aria-label="ONMT IA Touriste"></div>
+          <div data-stream="analyse" role="log" aria-label="ONMT IA Touriste" hidden></div>
+          <div data-stream="rapport" role="log" aria-label="ONMT IA Touriste" hidden></div>
+        </div>
+      </section>
+    </div>
   </main>
 </body>
 </html>

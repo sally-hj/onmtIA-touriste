@@ -88,7 +88,13 @@
       "Italie": "Italie",
       "Royaume-Uni": "Royaume-Uni"
     },
-    "reference_missing": "Certains écarts sont indisponibles pour la période de référence."
+    "reference_missing": "Certains écarts sont indisponibles pour la période de référence.",
+    "path_doc_hint": "Définitions et sources",
+    "path_analysis_hint": "Indicateurs et comparaisons",
+    "path_report_hint": "Synthèse et export PDF",
+    "empty_doc": "Posez une question pour retrouver une définition et ses sources.",
+    "empty_analysis": "Choisissez vos filtres pour afficher les indicateurs et leurs calculs.",
+    "empty_report": "Choisissez le périmètre de la synthèse à télécharger."
   },
   "ar": {
     "title": "مساعد التحليل السياحي",
@@ -179,7 +185,13 @@
       "Italie": "إيطاليا",
       "Royaume-Uni": "المملكة المتحدة"
     },
-    "reference_missing": "بعض الفروق غير متاحة للفترة المرجعية."
+    "reference_missing": "بعض الفروق غير متاحة للفترة المرجعية.",
+    "path_doc_hint": "التعريفات والمصادر",
+    "path_analysis_hint": "المؤشرات والمقارنات",
+    "path_report_hint": "ملخص وتصدير PDF",
+    "empty_doc": "اطرح سؤالًا للعثور على التعريف ومصادره.",
+    "empty_analysis": "اختر المرشحات لعرض المؤشرات وطريقة حسابها.",
+    "empty_report": "اختر نطاق التقرير الذي تريد تنزيله."
   },
   "ary": {
     "title": "مساعد تحليل السياحة",
@@ -270,7 +282,13 @@
       "Italie": "إيطاليا",
       "Royaume-Uni": "المملكة المتحدة"
     },
-    "reference_missing": "شي فروقات ما متوفراش فالمدة المرجعية."
+    "reference_missing": "شي فروقات ما متوفراش فالمدة المرجعية.",
+    "path_doc_hint": "التعريفات والمصادر",
+    "path_analysis_hint": "المؤشرات والمقارنات",
+    "path_report_hint": "ملخص وتحميل PDF",
+    "empty_doc": "طرح شي سؤال باش تلقى التعريف والمصادر ديالو.",
+    "empty_analysis": "اختار الفيلترات باش تشوف المؤشرات وكيفاش تحسبو.",
+    "empty_report": "اختار شنو بغيتي يكون فالتقرير اللي غادي تحمّل."
   },
   "en": {
     "title": "Tourism analysis assistant",
@@ -361,7 +379,13 @@
       "Italie": "Italy",
       "Royaume-Uni": "United Kingdom"
     },
-    "reference_missing": "Some differences are unavailable for the reference period."
+    "reference_missing": "Some differences are unavailable for the reference period.",
+    "path_doc_hint": "Definitions and sources",
+    "path_analysis_hint": "Indicators and comparisons",
+    "path_report_hint": "Brief and PDF export",
+    "empty_doc": "Ask a question to find a definition and its sources.",
+    "empty_analysis": "Choose your filters to view indicators and their calculations.",
+    "empty_report": "Choose the scope of the report you want to download."
   },
   "es": {
     "title": "Asistente de análisis turístico",
@@ -452,7 +476,13 @@
       "Italie": "Italia",
       "Royaume-Uni": "Reino Unido"
     },
-    "reference_missing": "Algunas diferencias no están disponibles para el periodo de referencia."
+    "reference_missing": "Algunas diferencias no están disponibles para el periodo de referencia.",
+    "path_doc_hint": "Definiciones y fuentes",
+    "path_analysis_hint": "Indicadores y comparaciones",
+    "path_report_hint": "Resumen y exportación a PDF",
+    "empty_doc": "Haz una pregunta para encontrar una definición y sus fuentes.",
+    "empty_analysis": "Elige los filtros para ver los indicadores y sus cálculos.",
+    "empty_report": "Elige el alcance del informe que quieres descargar."
   },
   "tr": {
     "title": "Turizm analiz asistanı",
@@ -543,6 +573,12 @@
       "Italie": "İtalya",
       "Royaume-Uni": "Birleşik Krallık"
     },
-    "reference_missing": "Referans dönemi için bazı farklar hesaplanamadı."
+    "reference_missing": "Referans dönemi için bazı farklar hesaplanamadı.",
+    "path_doc_hint": "Tanımlar ve kaynaklar",
+    "path_analysis_hint": "Göstergeler ve karşılaştırmalar",
+    "path_report_hint": "Özet ve PDF çıktısı",
+    "empty_doc": "Bir tanımı ve kaynaklarını bulmak için soru sorun.",
+    "empty_analysis": "Göstergeleri ve hesaplamalarını görmek için filtre seçin.",
+    "empty_report": "İndirmek istediğiniz raporun kapsamını seçin."
   }
 }
