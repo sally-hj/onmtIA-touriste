@@ -63,7 +63,7 @@ def application():
     return {
         "location": "francecentral",
         "properties": {
-            "environmentId": os.environ["ENV_ID"],
+            "managedEnvironmentId": os.environ["ENV_ID"],
             "workloadProfileName": "Consumption",
             "configuration": {
                 "activeRevisionsMode": "Single",
