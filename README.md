@@ -658,8 +658,9 @@ docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 \
 Ouvrez [la démo locale](http://127.0.0.1:8000/) et authentifiez-vous.
 Dans un second terminal, exportez les mêmes identifiants et lancez
 `./.venv/bin/python deployment/smoke.py http://127.0.0.1:8000`.
-Le contrôle vérifie `/health`, le refus d’accès anonyme et deux
-`POST /chat` avec preuves documentaires et QVD.
+Le contrôle vérifie `/health`, le refus d’accès anonyme, la connexion,
+deux `POST /chat` avec preuves documentaires et QVD et le téléchargement
+d’un PDF pour Marrakech, France, août 2025.
 
 L’image embarque les trois QVD synthétiques et le corpus suivi par Git.
 Avant d’ouvrir FastAPI, le conteneur non privilégié valide les QVD, appelle
@@ -669,9 +670,33 @@ et la recherche partagent le fournisseur, `embeddinggemma:300m` et
 les préfixes adaptés à chaque opération. Le répertoire est local à la
 réplique et reconstruit à chaque démarrage. Conservez les mêmes poids
 d’embeddings sur le fournisseur approuvé. Le choix du modèle ne repose
-pas sur un repli automatique. Le port HTTP d’Ollama sur l’hôte Docker
-est réservé à l’essai local. En distant, fournissez une URL HTTPS
-et un jeton si le fournisseur l’exige.
+pas sur un repli automatique.
+
+### Essai avec Ollama interne
+
+Depuis la racine du dépôt, avec Docker Desktop et les deux modèles dans
+`~/.ollama/models`, libérez le port 8006 et lancez
+
+```sh
+bash deployment/test-local.sh
+```
+
+Compose partage le réseau des deux conteneurs. Seul FastAPI est publié
+sur `127.0.0.1:8006`. Le script crée des identifiants éphémères, monte
+les poids locaux en lecture seule et arrête le projet après les contrôles.
+Sur Mac ARM, Ollama utilise l’architecture native et FastAPI tourne en amd64.
+Sur Azure, les deux images sont amd64. La construction de l’image Ollama
+télécharge les modèles et vérifie la présence des deux empreintes de poids.
+Le trafic Ollama reste sur `127.0.0.1:11434` dans la réplique.
+Un éventuel fournisseur externe doit utiliser HTTPS.
+
+**Essai local vérifié avec les deux conteneurs.** Le démarrage a validé
+les QVD et indexé 14 fragments. L’accueil a répondu 401 sans identifiants
+et 200 après connexion. Le chat a cité `formules.md#croissance`, puis
+renvoyé 7 065 arrivées à Agadir en juillet 2025, tous marchés
+(`performance.qvd`, champ `ati`). Le PDF de Marrakech, marché France,
+août 2025, a été téléchargé avec le type PDF et les marqueurs de début
+et de fin attendus (40 412 octets).
 
 ### Déploiement réservé à main
 
@@ -695,27 +720,26 @@ et les protections de revue souhaitées.
   objets. [Connexion Azure OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure)
 - **Ressources existantes**. Vérifiez la disponibilité de Consumption
   dans la région et les quotas de l’abonnement avant toute création.
-  L’application cible doit être en mode révision unique, avec ingress
+  Utilisez un environnement avec profils de charge et le profil Consumption
+  (4 vCPU et 8 Gio au total). L’application cible doit être en mode révision unique, avec ingress
   externe HTTPS sur le port 8000 et une sonde compatible avec le temps
   de reconstruction. Le job met à jour les répliques à min 0 et max 1.
 - **Secrets injectés**. Dans Container Apps (ou via des références Key
-  Vault), provisionnez `demo-user`, `demo-password`, `ollama-url`
-  et, si nécessaire, `ollama-token`. L’URL doit joindre le fournisseur approuvé depuis
-  l’environnement Azure. Avant tout provisionnement, vérifiez que
-  ses deux appels Ollama, génération et embeddings, sont disponibles et
-  que son quota autorise la démo. Les secrets GitHub `ONMT_DEMO_USER`
+  Vault), provisionnez `demo-user` et `demo-password` pour FastAPI.
+  Les secrets GitHub `ONMT_DEMO_USER`
   et `ONMT_DEMO_PASSWORD` servent au contrôle HTTP post-déploiement.
 - **Accès et limites**. La démo utilise HTTP Basic sous HTTPS.
   `GET /health` reste accessible pour les sondes. Les POST vers
   `/chat` et `/rapport.pdf` sont limités à 16 Kio et à 12 appels
   par minute sur l’instance. Ce quota en mémoire redémarre avec la réplique.
 
-Le job publie une étiquette portant le SHA complet, déploie le digest
-immuable et attend que la révision soit prête avant de contrôler
-l’URL distante. Il consigne l’URL, le SHA, le digest et la révision
+Le job publie les images FastAPI et Ollama avec le SHA complet, déploie leurs
+deux digests dans une seule révision via `deployment/revision.py` et attend
+que la révision soit prête avant de contrôler l’URL distante.
+Il consigne l’URL, le SHA, les digests et la révision
 dans le résumé GitHub Actions.
 
-**Vérification locale observée.** L’image `onmt-ia-touriste:phase6`
+**Premier essai local avec Ollama sur l’hôte.** L’image `onmt-ia-touriste:phase6`
 a été construite en `linux/amd64` avec Python 3.12.16. Le conteneur
 a validé les QVD, joint Ollama sur l’hôte Docker et indexé 14 fragments.
 `GET /health` a renvoyé 200, et l’accueil sans identifiants 401.
@@ -723,6 +747,4 @@ Le chat documentaire a cité `formules.md#croissance`. Le chat
 chiffré a renvoyé 7 065 arrivées à Agadir en juillet 2025, tous marchés,
 avec `performance.qvd` et le champ `ati` comme preuve. Les 79 tests
 Pytest et 8 tests web ont réussi. Les journaux locaux se trouvent
-dans `artifacts/phase6/`. Azure CLI a demandé `az login`, ce qui a
-empêché de confirmer l’abonnement, la région, le registre et le
-fournisseur Azure. Le workflow distant et la révision restent à vérifier.
+dans `artifacts/phase6/`. Le workflow distant et la révision restent à vérifier.

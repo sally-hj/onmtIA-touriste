@@ -84,7 +84,7 @@ jobs:
     needs: qualite
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     environment: demo-azure
     concurrency:
       group: onmt-demo-azure
@@ -129,45 +129,50 @@ jobs:
           tags: ${{ steps.preflight.outputs.acr }}/onmt-ia-touriste:${{ github.sha }}
           labels: org.opencontainers.image.revision=${{ github.sha }}
 
-      - name: Déployer le digest sur Container Apps existant
+      - name: Construire et publier Ollama CPU avec les deux modèles
+        id: ollama
+        uses: docker/build-push-action@v6
+        with:
+          context: deployment
+          file: deployment/Dockerfile.ollama
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.preflight.outputs.acr }}/onmt-ollama:${{ github.sha }}
+
+      - name: Déployer les deux digests dans la même réplique
         id: release
         env:
           REGISTRY: ${{ steps.preflight.outputs.acr }}
           IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
-          USE_PROVIDER_TOKEN: ${{ steps.preflight.outputs.ollama_token }}
+          OLLAMA_DIGEST: ${{ steps.ollama.outputs.digest }}
         run: |
           set -euo pipefail
-          variables=(ONMT_DEMO_REQUIRED=1 ONMT_DEMO_USER=secretref:demo-user
-            ONMT_DEMO_PASSWORD=secretref:demo-password ONMT_OLLAMA_URL=secretref:ollama-url)
-          if [[ "$USE_PROVIDER_TOKEN" == "true" ]]; then
-            variables+=(ONMT_OLLAMA_TOKEN=secretref:ollama-token)
-          fi
-          az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" \
-            --image "$REGISTRY/onmt-ia-touriste@$IMAGE_DIGEST" \
-            --revision-suffix "s${GITHUB_SHA:0:8}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
-            --min-replicas 0 --max-replicas 1 \
-            --set-env-vars "${variables[@]}" \
-            --output none
+          export REVISION_SUFFIX="s${GITHUB_SHA:0:8}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          python deployment/revision.py > "$RUNNER_TEMP/revision.json"
+          resource_id="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" --query id -o tsv)"
+          az rest --method patch --url "https://management.azure.com${resource_id}?api-version=2025-01-01" \
+            --body "@$RUNNER_TEMP/revision.json" --output none
+          revision="${AZURE_CONTAINER_APP}--${REVISION_SUFFIX}"
           url="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" --query properties.configuration.ingress.fqdn -o tsv)"
-          revision="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" --query properties.latestRevisionName -o tsv)"
           test -n "$url" && test -n "$revision"
           echo "url=https://$url" >> "$GITHUB_OUTPUT"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
 
-      - name: Vérifier la révision et le chat distant
+      - name: Vérifier la révision, la connexion, les deux chats et le PDF
         env:
           APP_URL: ${{ steps.release.outputs.url }}
           REVISION: ${{ steps.release.outputs.revision }}
           IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          OLLAMA_DIGEST: ${{ steps.ollama.outputs.digest }}
           ONMT_DEMO_USER: ${{ secrets.ONMT_DEMO_USER }}
           ONMT_DEMO_PASSWORD: ${{ secrets.ONMT_DEMO_PASSWORD }}
         run: |
           set -euo pipefail
-          for attempt in {1..40}; do
+          for attempt in {1..100}; do
             ready="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" --query properties.latestReadyRevisionName -o tsv)"
             [[ "$ready" == "$REVISION" ]] && break
             sleep 5
           done
           [[ "$ready" == "$REVISION" ]]
           python deployment/smoke.py "$APP_URL"
-          printf 'URL %s\nCommit %s\nDigest %s\nRévision %s\n' "$APP_URL" "$GITHUB_SHA" "$IMAGE_DIGEST" "$REVISION" >> "$GITHUB_STEP_SUMMARY"
+          printf 'URL %s\nCommit %s\nAPI %s\nOllama %s\nRévision %s\n' "$APP_URL" "$GITHUB_SHA" "$IMAGE_DIGEST" "$OLLAMA_DIGEST" "$REVISION" >> "$GITHUB_STEP_SUMMARY"

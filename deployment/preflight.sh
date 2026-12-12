@@ -23,17 +23,15 @@ env_id="$(query_app properties.environmentId)"
 [[ -n "$env_id" ]]
 env_location="$(az resource show --ids "$env_id" --query location -o tsv)"
 [[ "${env_location// /}" == "$AZURE_REGION" ]]
+[[ "$(az resource show --ids "$env_id" --query "properties.workloadProfiles[?workloadProfileType=='Consumption'].name | [0]" -o tsv)" == "Consumption" ]]
 acr_location="$(az acr show --name "$AZURE_ACR_NAME" --query location -o tsv)"
 echo "Région app/environnement: $AZURE_REGION. Registre approuvé: $acr ($acr_location)."
 [[ -n "$(query_app "properties.configuration.registries[?server=='$acr'].identity | [0]")" ]]
 names="$(az containerapp secret list -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" --query '[].name' -o tsv)"
-for name in demo-user demo-password ollama-url; do
+for name in demo-user demo-password; do
   grep -Fxq "$name" <<< "$names"
 done
 echo "Registre associé à une identité et références de secrets présentes."
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "acr=$acr" >> "$GITHUB_OUTPUT"
-  if grep -Fxq ollama-token <<< "$names"; then
-    echo "ollama_token=true" >> "$GITHUB_OUTPUT"
-  fi
 fi

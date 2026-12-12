@@ -1,0 +1,25 @@
+FROM ollama/ollama:0.13.5 AS upstream
+
+# Seules les bibliothèques CPU sont nécessaires sur le profil Consumption.
+FROM ubuntu:24.04 AS cpu
+COPY --from=upstream /usr/bin/ollama /usr/bin/ollama
+COPY --from=upstream /usr/lib/ollama/*.so* /usr/lib/ollama/
+COPY --from=upstream /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+ENV OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS=/models
+ENTRYPOINT ["/usr/bin/ollama"]
+CMD ["serve"]
+
+FROM cpu AS download
+RUN set -eu; \
+    ollama serve & pid=$!; \
+    trap 'kill "$pid"' EXIT; \
+    for i in $(seq 1 30); do ollama list && break; sleep 1; done; \
+    ollama pull qwen2.5:3b; \
+    ollama pull embeddinggemma:300m; \
+    test -f /models/blobs/sha256-5ee4f07cdb9beadbbb293e85803c569b01bd37ed059d2715faa7bb405f31caa6; \
+    test -f /models/blobs/sha256-0800cbac9c2064dde519420e75e512a83cb360de3ad5df176185dc69652fc515
+
+FROM cpu
+COPY --from=download --chown=10001:10001 /models /models
+ENV HOME=/tmp
+USER 10001:10001
