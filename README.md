@@ -728,6 +728,10 @@ et les protections de revue souhaitées.
   Elle doit pouvoir lire les ressources, publier dans le registre approuvé
   et créer ou mettre à jour la Container App avec son identité de lecture.
   Cette identité doit pouvoir tirer les deux images depuis le registre.
+  Le job utilise l’audience ARM du cloud public pour le registre
+  (`AZURE_ACR_AUDIENCE_RESOURCE=https://management.core.windows.net/`).
+  Vérifiez que `az acr config authentication-as-arm show -r acrontouriste6fc`
+  renvoie `enabled`. Le compte administrateur ACR est désactivé.
   [Connexion Azure OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure)
 - **Ressources existantes**. Vérifiez la disponibilité de Consumption
   dans la région et les quotas de l’abonnement avant toute création.

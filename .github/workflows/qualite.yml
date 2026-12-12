@@ -98,6 +98,7 @@ jobs:
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       AZURE_CONTAINER_APP: ${{ vars.AZURE_CONTAINER_APP }}
       AZURE_ACR_NAME: ${{ vars.AZURE_ACR_NAME }}
+      AZURE_ACR_AUDIENCE_RESOURCE: https://management.core.windows.net/
     steps:
       - uses: actions/checkout@v4
         with:
@@ -114,6 +115,17 @@ jobs:
         id: preflight
         run: bash deployment/preflight.sh
 
+      - name: Vérifier la connexion OIDC au registre Basic
+        run: |
+          set -euo pipefail
+          for delay in 10 20 40 60 60; do
+            if az acr login --name "$AZURE_ACR_NAME"; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          az acr login --name "$AZURE_ACR_NAME"
+
       - name: Tester les images amd64 avant publication
         run: bash deployment/test-local.sh --amd64
 
@@ -123,7 +135,6 @@ jobs:
           REGISTRY: ${{ steps.preflight.outputs.acr }}
         run: |
           set -euo pipefail
-          az acr login --name "$AZURE_ACR_NAME"
           publish_image() {
             local source="$1" repo="$2" key="$3" digest
             local tag="$REGISTRY/$repo:$GITHUB_SHA"
