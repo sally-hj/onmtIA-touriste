@@ -721,7 +721,7 @@ et les protections de revue souhaitées.
   `AZURE_RESOURCE_GROUP=rg-onmt-ai`, `AZURE_REGION=francecentral`,
   `AZURE_CONTAINER_APP=ca-onmt-ai`. Le contrôle préalable vérifie
   l’abonnement, le registre Basic `acrontouriste6fc` et l’environnement
-  `cae-onmt-ai`.
+  `cae-onmt-ai-wp`. L’ancien environnement Express `cae-onmt-ai` est conservé.
 - **OIDC**. Utilisez une identité Azure déjà autorisée et une fédération
   correspondant au sujet exact émis pour ce dépôt et cet environnement,
   `repo:sally-hj@190634451/onmtIA-touriste@1477040118:environment:demo-azure`.
@@ -739,6 +739,10 @@ et les protections de revue souhaitées.
   démarrages à froid.
 - **Ressources existantes**. Vérifiez la disponibilité de Consumption
   dans la région et les quotas de l’abonnement avant toute création.
+  Vérifiez `properties.environmentMode` avec l’API Azure `2026-07-01`.
+  Le mode `Express` peut aussi afficher un profil `Consumption`, mais refuse
+  la réplique à deux conteneurs. Le contrôle exige `WorkloadProfiles`
+  avant de construire ou publier les images.
   Utilisez un environnement avec profils de charge et le profil Consumption
   (4 vCPU et 8 Gio au total). L’application cible doit être en mode révision unique, avec ingress
   externe HTTPS sur le port 8000 et une sonde compatible avec le temps
