@@ -720,19 +720,23 @@ et les protections de revue souhaitées.
   `AZURE_CONTAINER_APP` et `AZURE_ACR_NAME`. La cible dédiée est
   `AZURE_RESOURCE_GROUP=rg-onmt-ai`, `AZURE_REGION=francecentral`,
   `AZURE_CONTAINER_APP=ca-onmt-ai`. Le contrôle préalable vérifie
-  l’abonnement, le registre Basic, l’environnement `cae-onmt-ai` et
-  l’identité de lecture `id-onmt-pull`.
+  l’abonnement, le registre Basic `acrontouriste6fc` et l’environnement
+  `cae-onmt-ai`.
 - **OIDC**. Utilisez une identité Azure déjà autorisée et une fédération
   correspondant au sujet exact émis pour ce dépôt et cet environnement,
   `repo:sally-hj@190634451/onmtIA-touriste@1477040118:environment:demo-azure`.
-  Elle doit pouvoir lire les ressources, publier dans le registre approuvé
-  et créer ou mettre à jour la Container App avec son identité de lecture.
-  Cette identité doit pouvoir tirer les deux images depuis le registre.
-  Le job utilise l’audience ARM du cloud public pour le registre
-  (`AZURE_ACR_AUDIENCE_RESOURCE=https://management.core.windows.net/`).
-  Vérifiez que `az acr config authentication-as-arm show -r acrontouriste6fc`
-  renvoie `enabled`. Le compte administrateur ACR est désactivé.
+  Elle doit pouvoir lire les ressources et créer ou mettre à jour la
+  Container App. Le compte administrateur ACR est désactivé.
   [Connexion Azure OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure)
+- **Jetons ACR**. Les deux jetons de 30 jours portent uniquement sur
+  `onmt-ia-touriste` et `onmt-ollama`. Dans `demo-azure`, le secret
+  `ACR_PUBLISH_PASSWORD` permet à `onmt-publish` de publier et de relire
+  les digests. Le secret `ACR_PULL_PASSWORD` sert exclusivement à renseigner
+  `acr-pull` dans Container Apps pour le compte de lecture `onmt-pull`.
+  Le registre utilise ce secret pour télécharger les images au démarrage.
+  Renouvelez les deux mots de passe avant expiration, remplacez les secrets
+  GitHub et redéployez pour mettre à jour le secret Azure avant les prochains
+  démarrages à froid.
 - **Ressources existantes**. Vérifiez la disponibilité de Consumption
   dans la région et les quotas de l’abonnement avant toute création.
   Utilisez un environnement avec profils de charge et le profil Consumption

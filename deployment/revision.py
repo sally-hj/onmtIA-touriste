@@ -4,7 +4,6 @@ import json
 import os
 import re
 import subprocess
-from tempfile import NamedTemporaryFile
 
 
 def image(name, digest):
@@ -54,22 +53,28 @@ def template():
 
 
 def application():
-    identity = os.environ["PULL_ID"]
+    pull_password = os.environ["ACR_PULL_PASSWORD"]
+    if not pull_password:
+        raise ValueError("Secret de lecture ACR absent")
     user = os.environ["ONMT_DEMO_USER"]
     password = os.environ["ONMT_DEMO_PASSWORD"]
     if not user or ":" in user or len(password) < 16:
         raise ValueError("Identifiants de démo absents ou invalides")
     return {
         "location": "francecentral",
-        "identity": {"type": "UserAssigned", "userAssignedIdentities": {identity: {}}},
         "properties": {
             "environmentId": os.environ["ENV_ID"],
             "workloadProfileName": "Consumption",
             "configuration": {
                 "activeRevisionsMode": "Single",
                 "ingress": {"external": True, "targetPort": 8000, "allowInsecure": False},
-                "registries": [{"server": os.environ["REGISTRY"], "identity": identity}],
+                "registries": [{
+                    "server": os.environ["REGISTRY"],
+                    "username": "onmt-pull",
+                    "passwordSecretRef": "acr-pull",
+                }],
                 "secrets": [
+                    {"name": "acr-pull", "value": pull_password},
                     {"name": "demo-user", "value": user},
                     {"name": "demo-password", "value": password},
                 ],
@@ -82,11 +87,8 @@ def application():
 if __name__ == "__main__":
     resource = (f"/subscriptions/{os.environ['AZURE_SUBSCRIPTION_ID']}/resourceGroups/"
                 "rg-onmt-ai/providers/Microsoft.App/containerApps/ca-onmt-ai")
-    with NamedTemporaryFile(mode="w") as body:
-        json.dump(application(), body)
-        body.flush()
-        subprocess.run([
-            "az", "rest", "--method", "put", "--output", "none",
-            "--url", f"https://management.azure.com{resource}?api-version=2025-01-01",
-            "--body", f"@{body.name}",
-        ], check=True)
+    subprocess.run([
+        "az", "rest", "--method", "put", "--output", "none",
+        "--url", f"https://management.azure.com{resource}?api-version=2025-01-01",
+        "--body", "@-",
+    ], input=json.dumps(application()), text=True, check=True)

@@ -98,7 +98,6 @@ jobs:
       AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
       AZURE_CONTAINER_APP: ${{ vars.AZURE_CONTAINER_APP }}
       AZURE_ACR_NAME: ${{ vars.AZURE_ACR_NAME }}
-      AZURE_ACR_AUDIENCE_RESOURCE: https://management.core.windows.net/
     steps:
       - uses: actions/checkout@v4
         with:
@@ -115,17 +114,6 @@ jobs:
         id: preflight
         run: bash deployment/preflight.sh
 
-      - name: Vérifier la connexion OIDC au registre Basic
-        run: |
-          set -euo pipefail
-          for delay in 10 20 40 60 60; do
-            if az acr login --name "$AZURE_ACR_NAME"; then
-              exit 0
-            fi
-            sleep "$delay"
-          done
-          az acr login --name "$AZURE_ACR_NAME"
-
       - name: Tester les images amd64 avant publication
         run: bash deployment/test-local.sh --amd64
 
@@ -133,15 +121,24 @@ jobs:
         id: publish
         env:
           REGISTRY: ${{ steps.preflight.outputs.acr }}
+          ACR_PUBLISH_PASSWORD: ${{ secrets.ACR_PUBLISH_PASSWORD }}
         run: |
           set -euo pipefail
+          export DOCKER_CONFIG
+          DOCKER_CONFIG="$(mktemp -d /dev/shm/onmt-docker.XXXXXXXX)"
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$ACR_PUBLISH_PASSWORD" | docker login "$REGISTRY" -u onmt-publish --password-stdin
+          unset ACR_PUBLISH_PASSWORD
           publish_image() {
             local source="$1" repo="$2" key="$3" digest
             local tag="$REGISTRY/$repo:$GITHUB_SHA"
             docker tag "$source" "$tag"
-            docker push "$tag"
-            digest="$(az acr repository show --name "$AZURE_ACR_NAME" --image "$repo:$GITHUB_SHA" --query digest -o tsv)"
+            docker push "$tag" | tee "$RUNNER_TEMP/$key.push"
+            digest="$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/$key.push")"
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            remote="$(docker buildx imagetools inspect "$tag" | awk '$1 == "Digest:" {print $2}')"
+            [[ "$remote" == "$digest" ]]
+            echo "$repo validé à $digest"
             echo "$key=$digest" >> "$GITHUB_OUTPUT"
           }
           publish_image onmt-ia-touriste:phase6-interne onmt-ia-touriste api
@@ -154,7 +151,7 @@ jobs:
           IMAGE_DIGEST: ${{ steps.publish.outputs.api }}
           OLLAMA_DIGEST: ${{ steps.publish.outputs.ollama }}
           ENV_ID: ${{ steps.preflight.outputs.env_id }}
-          PULL_ID: ${{ steps.preflight.outputs.pull_id }}
+          ACR_PULL_PASSWORD: ${{ secrets.ACR_PULL_PASSWORD }}
           ONMT_DEMO_USER: ${{ secrets.ONMT_DEMO_USER }}
           ONMT_DEMO_PASSWORD: ${{ secrets.ONMT_DEMO_PASSWORD }}
         run: |
