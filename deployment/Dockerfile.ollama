@@ -9,7 +9,9 @@ ENV OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS=/models
 ENTRYPOINT ["/usr/bin/ollama"]
 CMD ["serve"]
 
-FROM cpu AS download
+# Les fichiers de poids sont indépendants de l’architecture du processeur.
+FROM --platform=$BUILDPLATFORM ollama/ollama:0.13.5 AS download
+ENV OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS=/models
 RUN set -eu; \
     ollama serve & pid=$!; \
     trap 'kill "$pid"' EXIT; \
