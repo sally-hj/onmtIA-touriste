@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!app/
+!app/**
+!data/
+!data/*.qvd
+!data/corpus/
+!data/corpus/**
+!deployment/
+!deployment/start.py
+**/__pycache__/

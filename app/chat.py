@@ -7,7 +7,6 @@ from typing import Literal
 
 import httpx
 from chromadb.errors import NotFoundError
-from langchain_ollama import ChatOllama
 from ollama import ResponseError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
@@ -17,7 +16,6 @@ from app.indicators import METRICS, analyze, validate_period
 from app.localisation import Language, LANGUAGE_NAMES, TEXT, dms_question, effective_language, folded, numeric_prompt
 from app.synthesis import Synthesis, build_synthesis, result_line, synthesis_text
 
-TIMEOUT = 25.0
 PROVIDER_ERRORS = (httpx.RequestError, ConnectionError, TimeoutError, ResponseError)
 LABELS = {
     "ati": "Arrivées internationales",
@@ -289,12 +287,11 @@ def natural_selection(question):
 
 
 def ollama_model(schema):
-    return ChatOllama(model=rag.CHAT_MODEL, temperature=0, seed=42, num_predict=400,
-                      format=schema.model_json_schema(), client_kwargs={"timeout": TIMEOUT})
+    return rag.configured_chat(schema)
 
 
 def documentary_search(question):
-    embeddings = rag.SearchEmbeddings(model=rag.EMBEDDING_MODEL, client_kwargs={"timeout": TIMEOUT})
+    embeddings = rag.configured_embeddings()
     return rag.search(rag.open_index(rag.INDEX_DIR, embeddings), question)
 
 

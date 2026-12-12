@@ -79,3 +79,95 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: echo "::notice::Analyse Sonar non exécutée. Vérifier le secret et les variables du dépôt."
+
+  deploiement:
+    needs: qualite
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: demo-azure
+    concurrency:
+      group: onmt-demo-azure
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_REGION: ${{ vars.AZURE_REGION }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      AZURE_CONTAINER_APP: ${{ vars.AZURE_CONTAINER_APP }}
+      AZURE_ACR_NAME: ${{ vars.AZURE_ACR_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Se connecter à Azure par OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Vérifier les ressources existantes
+        id: preflight
+        run: bash deployment/preflight.sh
+
+      - name: Ouvrir la session du registre approuvé
+        run: az acr login --name "$AZURE_ACR_NAME"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construire et publier l’image par SHA
+        id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.preflight.outputs.acr }}/onmt-ia-touriste:${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Déployer le digest sur Container Apps existant
+        id: release
+        env:
+          REGISTRY: ${{ steps.preflight.outputs.acr }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          USE_PROVIDER_TOKEN: ${{ steps.preflight.outputs.ollama_token }}
+        run: |
+          set -euo pipefail
+          variables=(ONMT_DEMO_REQUIRED=1 ONMT_DEMO_USER=secretref:demo-user
+            ONMT_DEMO_PASSWORD=secretref:demo-password ONMT_OLLAMA_URL=secretref:ollama-url)
+          if [[ "$USE_PROVIDER_TOKEN" == "true" ]]; then
+            variables+=(ONMT_OLLAMA_TOKEN=secretref:ollama-token)
+          fi
+          az containerapp update -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" \
+            --image "$REGISTRY/onmt-ia-touriste@$IMAGE_DIGEST" \
+            --revision-suffix "s${GITHUB_SHA:0:8}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
+            --min-replicas 0 --max-replicas 1 \
+            --set-env-vars "${variables[@]}" \
+            --output none
+          url="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" --query properties.configuration.ingress.fqdn -o tsv)"
+          revision="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" --query properties.latestRevisionName -o tsv)"
+          test -n "$url" && test -n "$revision"
+          echo "url=https://$url" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+
+      - name: Vérifier la révision et le chat distant
+        env:
+          APP_URL: ${{ steps.release.outputs.url }}
+          REVISION: ${{ steps.release.outputs.revision }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          ONMT_DEMO_USER: ${{ secrets.ONMT_DEMO_USER }}
+          ONMT_DEMO_PASSWORD: ${{ secrets.ONMT_DEMO_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..40}; do
+            ready="$(az containerapp show -g "$AZURE_RESOURCE_GROUP" -n "$AZURE_CONTAINER_APP" --query properties.latestReadyRevisionName -o tsv)"
+            [[ "$ready" == "$REVISION" ]] && break
+            sleep 5
+          done
+          [[ "$ready" == "$REVISION" ]]
+          python deployment/smoke.py "$APP_URL"
+          printf 'URL %s\nCommit %s\nDigest %s\nRévision %s\n' "$APP_URL" "$GITHUB_SHA" "$IMAGE_DIGEST" "$REVISION" >> "$GITHUB_STEP_SUMMARY"

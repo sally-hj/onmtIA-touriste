@@ -617,3 +617,112 @@ libre, un début anglais explicite comme « How many… » peut remplacer le
 français par défaut. Une demande explicite de quantité sans période
 déclenche une clarification. Une période valide hors couverture garde
 le statut `sans_donnees`.
+
+## Phase 6 — Image Docker et Azure Container Apps
+
+Pour vérifier la protection de la démo et la configuration Ollama en local,
+lancez depuis la racine du dépôt avec le venv activé
+
+```sh
+python -m pytest -q tests/test_demo.py tests/test_rag.py
+```
+
+Les tests simulent le temps pour vérifier le quota glissant à 60 secondes
+et remplacent les clients Ollama par des doubles. Chroma utilise un
+répertoire temporaire. Les commandes de couverture Python et web figurent
+dans [Couverture JavaScript et vérification dans la PR](#couverture-javascript-et-vérification-dans-la-pr).
+
+### Vérification locale de l’image
+
+Depuis la racine du dépôt, démarrez Docker Desktop et Ollama avec
+`qwen2.5:3b` et `embeddinggemma:300m`. Les commandes suivantes
+construisent et affichent une image Linux amd64, y compris sur macOS ARM.
+
+```sh
+docker buildx build --platform linux/amd64 --load --tag onmt-ia-touriste:phase6 .
+docker image inspect onmt-ia-touriste:phase6 --format '{{.Id}} {{.Os}}/{{.Architecture}}'
+docker run --rm --platform linux/amd64 --entrypoint python onmt-ia-touriste:phase6 --version
+```
+
+Dans le terminal de lancement, chargez des identifiants de démonstration
+dans `ONMT_DEMO_USER` et `ONMT_DEMO_PASSWORD` et exportez-les. Utilisez un
+mot de passe d’au moins 16 caractères. Le passage de `-e NOM` transmet
+la variable sans écrire sa valeur dans la commande.
+
+```sh
+docker run --rm --platform linux/amd64 -p 127.0.0.1:8000:8000 \
+  -e ONMT_DEMO_USER -e ONMT_DEMO_PASSWORD \
+  -e ONMT_OLLAMA_URL=http://host.docker.internal:11434 onmt-ia-touriste:phase6
+```
+
+Ouvrez [la démo locale](http://127.0.0.1:8000/) et authentifiez-vous.
+Dans un second terminal, exportez les mêmes identifiants et lancez
+`./.venv/bin/python deployment/smoke.py http://127.0.0.1:8000`.
+Le contrôle vérifie `/health`, le refus d’accès anonyme et deux
+`POST /chat` avec preuves documentaires et QVD.
+
+L’image embarque les trois QVD synthétiques et le corpus suivi par Git.
+Avant d’ouvrir FastAPI, le conteneur non privilégié valide les QVD, appelle
+Qwen et reconstruit Chroma dans `/var/lib/onmt/chroma`. Les identifiants
+stables permettent de relancer l’indexation sans doublons. L’indexation
+et la recherche partagent le fournisseur, `embeddinggemma:300m` et
+les préfixes adaptés à chaque opération. Le répertoire est local à la
+réplique et reconstruit à chaque démarrage. Conservez les mêmes poids
+d’embeddings sur le fournisseur approuvé. Le choix du modèle ne repose
+pas sur un repli automatique. Le port HTTP d’Ollama sur l’hôte Docker
+est réservé à l’essai local. En distant, fournissez une URL HTTPS
+et un jeton si le fournisseur l’exige.
+
+### Déploiement réservé à main
+
+Le workflow Qualité exécute Pytest, les tests web, la couverture XML et
+LCOV, et Sonar lorsque les paramètres sont renseignés. Le job Azure
+dépend de ce résultat et s’exécute sur un push `main` uniquement si la
+variable de dépôt `AZURE_DEPLOY_ENABLED` vaut `true`. Configurez
+l’environnement GitHub `demo-azure` avec une restriction à `main`
+et les protections de revue souhaitées.
+
+- **Variables GitHub**. Renseignez `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
+  `AZURE_SUBSCRIPTION_ID`, `AZURE_REGION` (nom canonique), `AZURE_RESOURCE_GROUP`,
+  `AZURE_CONTAINER_APP` et `AZURE_ACR_NAME`. Le registre doit être approuvé
+  pour le projet. Le workflow vérifie l’abonnement, la région de l’application
+  et de son environnement, le registre et l’association à une identité.
+- **OIDC**. Utilisez une identité Azure déjà autorisée et une fédération
+  correspondant à `repo:sally-hj/onmtIA-touriste:environment:demo-azure`.
+  Elle doit pouvoir lire les ressources, publier dans le registre approuvé
+  et mettre à jour la Container App. L’identité de la Container App doit
+  pouvoir tirer l’image depuis le registre. Le job ne crée aucun de ces
+  objets. [Connexion Azure OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure)
+- **Ressources existantes**. Vérifiez la disponibilité de Consumption
+  dans la région et les quotas de l’abonnement avant toute création.
+  L’application cible doit être en mode révision unique, avec ingress
+  externe HTTPS sur le port 8000 et une sonde compatible avec le temps
+  de reconstruction. Le job met à jour les répliques à min 0 et max 1.
+- **Secrets injectés**. Dans Container Apps (ou via des références Key
+  Vault), provisionnez `demo-user`, `demo-password`, `ollama-url`
+  et, si nécessaire, `ollama-token`. L’URL doit joindre le fournisseur approuvé depuis
+  l’environnement Azure. Avant tout provisionnement, vérifiez que
+  ses deux appels Ollama, génération et embeddings, sont disponibles et
+  que son quota autorise la démo. Les secrets GitHub `ONMT_DEMO_USER`
+  et `ONMT_DEMO_PASSWORD` servent au contrôle HTTP post-déploiement.
+- **Accès et limites**. La démo utilise HTTP Basic sous HTTPS.
+  `GET /health` reste accessible pour les sondes. Les POST vers
+  `/chat` et `/rapport.pdf` sont limités à 16 Kio et à 12 appels
+  par minute sur l’instance. Ce quota en mémoire redémarre avec la réplique.
+
+Le job publie une étiquette portant le SHA complet, déploie le digest
+immuable et attend que la révision soit prête avant de contrôler
+l’URL distante. Il consigne l’URL, le SHA, le digest et la révision
+dans le résumé GitHub Actions.
+
+**Vérification locale observée.** L’image `onmt-ia-touriste:phase6`
+a été construite en `linux/amd64` avec Python 3.12.16. Le conteneur
+a validé les QVD, joint Ollama sur l’hôte Docker et indexé 14 fragments.
+`GET /health` a renvoyé 200, et l’accueil sans identifiants 401.
+Le chat documentaire a cité `formules.md#croissance`. Le chat
+chiffré a renvoyé 7 065 arrivées à Agadir en juillet 2025, tous marchés,
+avec `performance.qvd` et le champ `ati` comme preuve. Les 79 tests
+Pytest et 8 tests web ont réussi. Les journaux locaux se trouvent
+dans `artifacts/phase6/`. Azure CLI a demandé `az login`, ce qui a
+empêché de confirmer l’abonnement, la région, le registre et le
+fournisseur Azure. Le workflow distant et la révision restent à vérifier.

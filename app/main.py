@@ -1,3 +1,4 @@
+from os import environ
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Response
@@ -5,10 +6,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.chat import ChatRequest, ChatResponse, Clarification, chat, documentary_search, ollama_model, resolve_selection
+from app.demo import install_demo_guard
 from app.localisation import TEXT
 from app.report import render_pdf
 
 app = FastAPI(title="ONMT IA Touriste")
+if environ.get("ONMT_DEMO_REQUIRED") == "1":
+    install_demo_guard(app)
 WEB = Path(__file__).with_name("web")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
