@@ -685,6 +685,14 @@ Compose partage le réseau des deux conteneurs. Seul FastAPI est publié
 sur `127.0.0.1:8006`. Le script crée des identifiants éphémères, monte
 les poids locaux en lecture seule et arrête le projet après les contrôles.
 Sur Mac ARM, Ollama utilise l’architecture native et FastAPI tourne en amd64.
+Pour tester les deux images Linux amd64 avec les poids embarqués, exécutez
+`bash deployment/test-local.sh --amd64`. Ce mode utilise Docker Compose
+avec la directive `!reset` pour retirer le montage des modèles du Mac.
+Le [test sur runner Linux amd64](https://github.com/sally-hj/onmtIA-touriste/actions/runs/49027888730)
+a validé les deux modèles, la connexion, les deux chats et le PDF.
+Sur le Mac ARM testé, la construction aboutit mais l’émulateur QEMU
+échoue au démarrage du binaire Go amd64 (`lfstack.push invalid packing`).
+Utilisez le mode natif sur ce Mac pour les essais interactifs.
 Sur Azure, les deux images sont amd64. La construction de l’image Ollama
 télécharge les modèles et vérifie la présence des deux empreintes de poids.
 Le trafic Ollama reste sur `127.0.0.1:11434` dans la réplique.
@@ -709,31 +717,33 @@ et les protections de revue souhaitées.
 
 - **Variables GitHub**. Renseignez `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
   `AZURE_SUBSCRIPTION_ID`, `AZURE_REGION` (nom canonique), `AZURE_RESOURCE_GROUP`,
-  `AZURE_CONTAINER_APP` et `AZURE_ACR_NAME`. Le registre doit être approuvé
-  pour le projet. Le workflow vérifie l’abonnement, la région de l’application
-  et de son environnement, le registre et l’association à une identité.
+  `AZURE_CONTAINER_APP` et `AZURE_ACR_NAME`. La cible dédiée est
+  `AZURE_RESOURCE_GROUP=rg-onmt-ai`, `AZURE_REGION=francecentral`,
+  `AZURE_CONTAINER_APP=ca-onmt-ai`. Le contrôle préalable vérifie
+  l’abonnement, le registre Basic, l’environnement `cae-onmt-ai` et
+  l’identité de lecture `id-onmt-pull`.
 - **OIDC**. Utilisez une identité Azure déjà autorisée et une fédération
   correspondant à `repo:sally-hj/onmtIA-touriste:environment:demo-azure`.
   Elle doit pouvoir lire les ressources, publier dans le registre approuvé
-  et mettre à jour la Container App. L’identité de la Container App doit
-  pouvoir tirer l’image depuis le registre. Le job ne crée aucun de ces
-  objets. [Connexion Azure OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure)
+  et créer ou mettre à jour la Container App avec son identité de lecture.
+  Cette identité doit pouvoir tirer les deux images depuis le registre.
+  [Connexion Azure OIDC](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure)
 - **Ressources existantes**. Vérifiez la disponibilité de Consumption
   dans la région et les quotas de l’abonnement avant toute création.
   Utilisez un environnement avec profils de charge et le profil Consumption
   (4 vCPU et 8 Gio au total). L’application cible doit être en mode révision unique, avec ingress
   externe HTTPS sur le port 8000 et une sonde compatible avec le temps
   de reconstruction. Le job met à jour les répliques à min 0 et max 1.
-- **Secrets injectés**. Dans Container Apps (ou via des références Key
-  Vault), provisionnez `demo-user` et `demo-password` pour FastAPI.
-  Les secrets GitHub `ONMT_DEMO_USER`
-  et `ONMT_DEMO_PASSWORD` servent au contrôle HTTP post-déploiement.
+- **Secrets injectés**. Le job transmet les secrets GitHub `ONMT_DEMO_USER`
+  et `ONMT_DEMO_PASSWORD` à Container Apps sous les noms `demo-user` et
+  `demo-password`. Seul FastAPI les reçoit dans la réplique. Le contrôle
+  HTTP réutilise les mêmes identifiants.
 - **Accès et limites**. La démo utilise HTTP Basic sous HTTPS.
   `GET /health` reste accessible pour les sondes. Les POST vers
   `/chat` et `/rapport.pdf` sont limités à 16 Kio et à 12 appels
   par minute sur l’instance. Ce quota en mémoire redémarre avec la réplique.
 
-Le job publie les images FastAPI et Ollama avec le SHA complet, déploie leurs
+Le job teste les deux images avant publication, les étiquette avec le SHA complet, déploie leurs
 deux digests dans une seule révision via `deployment/revision.py` et attend
 que la révision soit prête avant de contrôler l’URL distante.
 Il consigne l’URL, le SHA, les digests et la révision
