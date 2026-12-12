@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 
@@ -13,7 +14,7 @@ from pydantic import BaseModel, ValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_DIR = ROOT / "data" / "corpus"
-INDEX_DIR = ROOT / "chroma" / "phase2"
+INDEX_DIR = Path(os.environ.get("ONMT_INDEX_DIR", ROOT / "chroma" / "phase2"))
 EMBEDDING_MODEL = "embeddinggemma:300m"
 CHAT_MODEL = "qwen2.5:3b"
 COLLECTION = "onmt-phase2-embeddinggemma-v1"
@@ -30,6 +31,24 @@ class SearchEmbeddings(OllamaEmbeddings):
 
     def embed_query(self, text: str) -> list[float]:
         return super().embed_documents([f"task: search result | query: {text}"])[0]
+
+
+def provider_options():
+    options = {"timeout": 25.0}
+    if token := os.environ.get("ONMT_OLLAMA_TOKEN"):
+        options["headers"] = {"Authorization": f"Bearer {token}"}
+    return {"base_url": os.environ.get("ONMT_OLLAMA_URL"), "client_kwargs": options}
+
+
+def configured_embeddings():
+    return SearchEmbeddings(model=EMBEDDING_MODEL, **provider_options())
+
+
+def configured_chat(schema=None, *, num_predict=400):
+    return ChatOllama(
+        model=CHAT_MODEL, temperature=0, seed=42, num_predict=num_predict,
+        format=schema.model_json_schema() if schema else None, **provider_options(),
+    )
 
 
 class ModelAnswer(BaseModel):
@@ -148,7 +167,7 @@ def main():
         command.add_argument("--distance-max", type=float, default=MAX_DISTANCE)
     args = parser.parse_args()
 
-    embeddings = SearchEmbeddings(model=EMBEDDING_MODEL)
+    embeddings = configured_embeddings()
     try:
         if args.commande == "indexer":
             ids = index_corpus(args.index_dir, args.corpus, embeddings)
@@ -158,10 +177,7 @@ def main():
             excerpts = search(store, args.question, args.top_k, args.distance_max)
             result = {"extraits": excerpts}
             if args.commande == "repondre":
-                model = ChatOllama(
-                    model=CHAT_MODEL, temperature=0, seed=42, num_predict=400,
-                    format=ModelAnswer.model_json_schema(),
-                )
+                model = configured_chat(ModelAnswer)
                 result = answer(args.question, excerpts, model)
             result.update({"top_k": args.top_k, "distance_max": args.distance_max})
     except NotFoundError:
