@@ -723,7 +723,8 @@ et les protections de revue souhaitées.
   l’abonnement, le registre Basic, l’environnement `cae-onmt-ai` et
   l’identité de lecture `id-onmt-pull`.
 - **OIDC**. Utilisez une identité Azure déjà autorisée et une fédération
-  correspondant à `repo:sally-hj/onmtIA-touriste:environment:demo-azure`.
+  correspondant au sujet exact émis pour ce dépôt et cet environnement,
+  `repo:sally-hj@190634451/onmtIA-touriste@1477040118:environment:demo-azure`.
   Elle doit pouvoir lire les ressources, publier dans le registre approuvé
   et créer ou mettre à jour la Container App avec son identité de lecture.
   Cette identité doit pouvoir tirer les deux images depuis le registre.
