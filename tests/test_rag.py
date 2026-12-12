@@ -5,7 +5,43 @@ from unittest.mock import Mock
 from langchain_core.embeddings import Embeddings
 import pytest
 
+from app import chat, rag
 from app.rag import REFUSAL, answer, index_corpus, open_index, read_corpus, search
+
+
+def test_local_ollama_defaults(monkeypatch):
+    monkeypatch.delenv("ONMT_OLLAMA_URL", raising=False)
+    monkeypatch.delenv("ONMT_OLLAMA_TOKEN", raising=False)
+    model = Mock()
+    monkeypatch.setattr(rag, "ChatOllama", model)
+    assert rag.configured_chat(num_predict=8) is model.return_value
+    model.assert_called_once_with(
+        model="qwen2.5:3b", temperature=0, seed=42, num_predict=8, format=None,
+        base_url=None, client_kwargs={"timeout": 25.0},
+    )
+
+
+def test_chat_and_search_share_ollama_configuration(monkeypatch):
+    url = "https://ollama.example.test"
+    monkeypatch.setenv("ONMT_OLLAMA_URL", url)
+    monkeypatch.setenv("ONMT_OLLAMA_TOKEN", "token-test")
+    model, embeddings, open_store = Mock(), Mock(), Mock()
+    monkeypatch.setattr(rag, "ChatOllama", model)
+    monkeypatch.setattr(rag, "SearchEmbeddings", embeddings)
+    monkeypatch.setattr(rag, "open_index", open_store)
+    open_store.return_value.similarity_search_with_score.return_value = []
+
+    assert chat.documentary_search("DMS") == []
+    assert chat.ollama_model(rag.ModelAnswer) is model.return_value
+    options = {"timeout": 25.0, "headers": {"Authorization": "Bearer token-test"}}
+    embeddings.assert_called_once_with(
+        model="embeddinggemma:300m", base_url=url, client_kwargs=options,
+    )
+    open_store.assert_called_once_with(rag.INDEX_DIR, embeddings.return_value)
+    model.assert_called_once_with(
+        model="qwen2.5:3b", temperature=0, seed=42, num_predict=400,
+        format=rag.ModelAnswer.model_json_schema(), base_url=url, client_kwargs=options,
+    )
 
 
 class FixedEmbeddings(Embeddings):
@@ -31,6 +67,23 @@ def corpus(tmp_path):
         encoding="utf-8",
     )
     return path
+
+
+def test_cli_answer_uses_configured_clients(tmp_path, corpus, monkeypatch, capsys):
+    path = tmp_path / "index"
+    index_corpus(path, corpus, FixedEmbeddings())
+    monkeypatch.setattr(rag, "SearchEmbeddings", Mock(return_value=FixedEmbeddings()))
+    model = Mock()
+    model.return_value.invoke.return_value.content = json.dumps({
+        "reponse": "Diviser les totaux.", "fragments": ["formules.md#dms"],
+    })
+    monkeypatch.setattr(rag, "ChatOllama", model)
+    monkeypatch.setattr("sys.argv", ["rag", "--index-dir", str(path), "repondre", "dms"])
+    rag.main()
+    result = json.loads(capsys.readouterr().out)
+    assert result["reponse"] == "Diviser les totaux."
+    assert result["citations"][0]["fragment"] == "formules.md#dms"
+    assert model.call_args.kwargs["format"] == rag.ModelAnswer.model_json_schema()
 
 
 def test_top_k_and_persistence(tmp_path, corpus):

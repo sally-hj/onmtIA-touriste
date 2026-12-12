@@ -620,6 +620,18 @@ le statut `sans_donnees`.
 
 ## Phase 6 — Image Docker et Azure Container Apps
 
+Pour vérifier la protection de la démo et la configuration Ollama en local,
+lancez depuis la racine du dépôt avec le venv activé
+
+```sh
+python -m pytest -q tests/test_demo.py tests/test_rag.py
+```
+
+Les tests simulent le temps pour vérifier le quota glissant à 60 secondes
+et remplacent les clients Ollama par des doubles. Chroma utilise un
+répertoire temporaire. Les commandes de couverture Python et web figurent
+dans [Couverture JavaScript et vérification dans la PR](#couverture-javascript-et-vérification-dans-la-pr).
+
 ### Vérification locale de l’image
 
 Depuis la racine du dépôt, démarrez Docker Desktop et Ollama avec
