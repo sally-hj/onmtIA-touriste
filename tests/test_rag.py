@@ -21,6 +21,17 @@ def test_local_ollama_defaults(monkeypatch):
     )
 
 
+def test_internal_cpu_timeout_only_applies_to_chat(monkeypatch):
+    monkeypatch.setenv("ONMT_OLLAMA_URL", "http://127.0.0.1:11434")
+    model, embeddings = Mock(), Mock()
+    monkeypatch.setattr(rag, "ChatOllama", model)
+    monkeypatch.setattr(rag, "SearchEmbeddings", embeddings)
+    rag.configured_chat(rag.ModelAnswer)
+    rag.configured_embeddings()
+    assert model.call_args.kwargs["client_kwargs"]["timeout"] == 75.0
+    assert embeddings.call_args.kwargs["client_kwargs"]["timeout"] == 25.0
+
+
 def test_chat_and_search_share_ollama_configuration(monkeypatch):
     url = "https://ollama.example.test"
     monkeypatch.setenv("ONMT_OLLAMA_URL", url)

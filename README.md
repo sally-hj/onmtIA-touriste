@@ -696,6 +696,8 @@ Utilisez le mode natif sur ce Mac pour les essais interactifs.
 Sur Azure, les deux images sont amd64. La construction de l’image Ollama
 télécharge les modèles et vérifie la présence des deux empreintes de poids.
 Le trafic Ollama reste sur `127.0.0.1:11434` dans la réplique.
+Le délai HTTP de génération sur cette adresse est de 75 secondes pour
+les démarrages à froid sur CPU. Les embeddings conservent 25 secondes.
 Un éventuel fournisseur externe doit utiliser HTTPS.
 
 **Essai local vérifié avec les deux conteneurs.** Le démarrage a validé

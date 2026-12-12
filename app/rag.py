@@ -45,9 +45,13 @@ def configured_embeddings():
 
 
 def configured_chat(schema=None, *, num_predict=400):
+    options = provider_options()
+    # La génération CPU du conteneur Ollama peut dépasser 25 s à froid.
+    if options["base_url"] == "http://127.0.0.1:11434":
+        options["client_kwargs"]["timeout"] = 75.0
     return ChatOllama(
         model=CHAT_MODEL, temperature=0, seed=42, num_predict=num_predict,
-        format=schema.model_json_schema() if schema else None, **provider_options(),
+        format=schema.model_json_schema() if schema else None, **options,
     )
 
 
