@@ -82,7 +82,7 @@ jobs:
 
   deploiement:
     needs: qualite
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_DEPLOY_ENABLED == 'true' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_DEPLOY_ENABLED == 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: demo-azure

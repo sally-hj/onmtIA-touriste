@@ -1,0 +1,437 @@
+{
+  "contexte": "FastAPI TestClient local, sans LLM, 13 décembre 2026, noms de fichiers sans leurs répertoires",
+  "echanges": [
+    {
+      "requete": {
+        "question": "Analyse intermodules",
+        "langue": "fr",
+        "parcours": "analyse",
+        "format": "reponse",
+        "filtres": {
+          "indicateur": "croise",
+          "periode": {
+            "debut": "2025-08",
+            "fin": "2025-08"
+          },
+          "destination": "Marrakech",
+          "marche": "France"
+        }
+      },
+      "resultat": {
+        "route": "chiffree",
+        "statut": "ok",
+        "reponse": "Résultats\nArrivées internationales — 1261 arrivées.\nSièges aériens — 3003 sièges.\nBudget engagé — 340416 MAD.\nBudget par arrivée — 269,9572 MAD par arrivée.\nArrivées par siège — 0,4199 arrivées par siège.",
+        "donnees": {
+          "fichiers_lus": [
+            "performance.qvd",
+            "commercial.qvd",
+            "finance.qvd"
+          ],
+          "lignes_periode": 1,
+          "lignes_reference": null,
+          "indicateurs": {
+            "ati": {
+              "valeur": 1261,
+              "statut": "ok",
+              "unite": "arrivées",
+              "sources": [
+                {
+                  "fichier": "performance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "ati"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(ati)"
+            },
+            "sieges": {
+              "valeur": 3003,
+              "statut": "ok",
+              "unite": "sièges",
+              "sources": [
+                {
+                  "fichier": "commercial.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "sieges"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(sieges)"
+            },
+            "budget_engage": {
+              "valeur": 340416,
+              "statut": "ok",
+              "unite": "MAD",
+              "sources": [
+                {
+                  "fichier": "finance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "budget_engage_mad"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(budget_engage_mad)"
+            },
+            "budget_par_arrivee": {
+              "valeur": 269.9571768437748,
+              "statut": "ok",
+              "unite": "MAD par arrivée",
+              "sources": [
+                {
+                  "fichier": "performance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "ati"
+                  ]
+                },
+                {
+                  "fichier": "finance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "budget_engage_mad"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(budget_engage_mad) / somme(ati)"
+            },
+            "arrivees_par_siege": {
+              "valeur": 0.4199134199134199,
+              "statut": "ok",
+              "unite": "arrivées par siège",
+              "sources": [
+                {
+                  "fichier": "performance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "ati"
+                  ]
+                },
+                {
+                  "fichier": "commercial.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "sieges"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(ati) / somme(sieges)"
+            }
+          }
+        },
+        "citations": [],
+        "extraits": [],
+        "redaction": "deterministe",
+        "statut_redaction": "ok",
+        "langue": "fr",
+        "selection": {
+          "indicateur": "croise",
+          "periode": {
+            "debut": "2025-08",
+            "fin": "2025-08"
+          },
+          "destination": "Marrakech",
+          "marche": "France",
+          "reference": null
+        },
+        "comparaison": null,
+        "note": null,
+        "traduction": null,
+        "reponse_originale": null
+      }
+    },
+    {
+      "requete": {
+        "question": "Rapport",
+        "langue": "fr",
+        "parcours": "rapport",
+        "format": "note",
+        "filtres": {
+          "indicateur": "croise",
+          "periode": {
+            "debut": "2025-08",
+            "fin": "2025-08"
+          },
+          "destination": "Marrakech",
+          "marche": "France"
+        }
+      },
+      "resultat": {
+        "route": "chiffree",
+        "statut": "ok",
+        "reponse": "Note de synthèse\n\nRésumé exécutif\nSur la sélection, 1261 arrivées sont observées pour 3003 sièges offerts et 340416 MAD engagés.\n\nFaits saillants\nArrivées internationales — 1261 arrivées\nSièges aériens — 3003 sièges\nBudget engagé — 340416 MAD\n\nLecture des faits\nLe rapport de 0,4199 arrivée par siège rapproche deux volumes. Il ne mesure pas le taux de remplissage des vols.\nLe budget engagé représente 269,9572 MAD par arrivée sur la sélection. Ce ratio ne mesure ni l’efficacité ni le retour sur investissement.\n\nPoints à vérifier\nVérifier que les volumes aériens et les arrivées couvrent le même périmètre opérationnel avant d’en tirer une conclusion.\nRapprocher les engagements des dépenses réellement payées avant toute évaluation financière.\nUne période de référence explicite est nécessaire pour conclure à une évolution.",
+        "donnees": {
+          "fichiers_lus": [
+            "performance.qvd",
+            "commercial.qvd",
+            "finance.qvd"
+          ],
+          "lignes_periode": 1,
+          "lignes_reference": null,
+          "indicateurs": {
+            "ati": {
+              "valeur": 1261,
+              "statut": "ok",
+              "unite": "arrivées",
+              "sources": [
+                {
+                  "fichier": "performance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "ati"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(ati)"
+            },
+            "sieges": {
+              "valeur": 3003,
+              "statut": "ok",
+              "unite": "sièges",
+              "sources": [
+                {
+                  "fichier": "commercial.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "sieges"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(sieges)"
+            },
+            "budget_engage": {
+              "valeur": 340416,
+              "statut": "ok",
+              "unite": "MAD",
+              "sources": [
+                {
+                  "fichier": "finance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "budget_engage_mad"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(budget_engage_mad)"
+            },
+            "budget_par_arrivee": {
+              "valeur": 269.9571768437748,
+              "statut": "ok",
+              "unite": "MAD par arrivée",
+              "sources": [
+                {
+                  "fichier": "performance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "ati"
+                  ]
+                },
+                {
+                  "fichier": "finance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "budget_engage_mad"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(budget_engage_mad) / somme(ati)"
+            },
+            "arrivees_par_siege": {
+              "valeur": 0.4199134199134199,
+              "statut": "ok",
+              "unite": "arrivées par siège",
+              "sources": [
+                {
+                  "fichier": "performance.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "ati"
+                  ]
+                },
+                {
+                  "fichier": "commercial.qvd",
+                  "champs": [
+                    "mois",
+                    "destination",
+                    "marche",
+                    "sieges"
+                  ]
+                }
+              ],
+              "filtres": {
+                "debut": "2025-08",
+                "fin": "2025-08",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": null
+              },
+              "formule": "somme(ati) / somme(sieges)"
+            }
+          }
+        },
+        "citations": [],
+        "extraits": [],
+        "redaction": "deterministe",
+        "statut_redaction": "ok",
+        "langue": "fr",
+        "selection": {
+          "indicateur": "croise",
+          "periode": {
+            "debut": "2025-08",
+            "fin": "2025-08"
+          },
+          "destination": "Marrakech",
+          "marche": "France",
+          "reference": null
+        },
+        "comparaison": null,
+        "note": {
+          "resume": {
+            "texte": "Sur la sélection, 1261 arrivées sont observées pour 3003 sièges offerts et 340416 MAD engagés.",
+            "preuves": [
+              "ati",
+              "sieges",
+              "budget_engage"
+            ]
+          },
+          "faits_saillants": [
+            {
+              "texte": "Arrivées internationales — 1261 arrivées",
+              "preuves": [
+                "ati"
+              ]
+            },
+            {
+              "texte": "Sièges aériens — 3003 sièges",
+              "preuves": [
+                "sieges"
+              ]
+            },
+            {
+              "texte": "Budget engagé — 340416 MAD",
+              "preuves": [
+                "budget_engage"
+              ]
+            }
+          ],
+          "lecture": [
+            {
+              "texte": "Le rapport de 0,4199 arrivée par siège rapproche deux volumes. Il ne mesure pas le taux de remplissage des vols.",
+              "preuves": [
+                "arrivees_par_siege",
+                "ati",
+                "sieges"
+              ]
+            },
+            {
+              "texte": "Le budget engagé représente 269,9572 MAD par arrivée sur la sélection. Ce ratio ne mesure ni l’efficacité ni le retour sur investissement.",
+              "preuves": [
+                "budget_par_arrivee",
+                "budget_engage",
+                "ati"
+              ]
+            }
+          ],
+          "points_a_verifier": [
+            "Vérifier que les volumes aériens et les arrivées couvrent le même périmètre opérationnel avant d’en tirer une conclusion.",
+            "Rapprocher les engagements des dépenses réellement payées avant toute évaluation financière.",
+            "Une période de référence explicite est nécessaire pour conclure à une évolution."
+          ]
+        },
+        "traduction": null,
+        "reponse_originale": null
+      }
+    }
+  ]
+}
