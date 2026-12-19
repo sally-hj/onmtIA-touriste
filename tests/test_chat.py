@@ -282,3 +282,79 @@ def test_documentary_screen_distinguishes_missing_period_from_no_data(api):
     assert absent["donnees"]["indicateurs"]["ati"]["valeur"] is None
     retriever.assert_not_called()
     model.invoke.assert_not_called()
+
+
+SPANISH_YEAR = "Muéstrame las llegadas internacionales en Marrakech en 2025 desde Francia."
+SPANISH_COMPARISON = (
+    "Compara las llegadas de turistas internacionales (ATI) en Fez "
+    "en enero de 2025 con enero de 2024."
+)
+
+
+@pytest.mark.parametrize("path", ["documentaire", "analyse"])
+@pytest.mark.parametrize("ui", ["fr", "es"])
+def test_spanish_questions_use_qvd_from_both_screens(api, path, ui):
+    client, model, retriever = api
+    for question in (SPANISH_YEAR, SPANISH_COMPARISON):
+        response = client.post("/chat", json={"question": question, "langue": ui, "parcours": path})
+        assert response.status_code == 200
+        data = response.json()
+        assert (data["route"], data["statut"], data["langue"]) == ("chiffree", "ok", "es")
+        ati = data["donnees"]["indicateurs"]["ati"]
+        assert ati["sources"][0]["fichier"].endswith("performance.qvd")
+        chart, = data["graphiques"]
+        assert chart["indicateur"] == "ati"
+        if question == SPANISH_YEAR:
+            assert ati["filtres"] == {
+                "debut": "2025-01", "fin": "2025-12", "destination": "Marrakech",
+                "marche": "France", "reference": None,
+            }
+            assert chart["axe"] == "mois" and len(chart["points"]) == 12
+            assert sum(v for _, v in chart["points"]) == ati["valeur"] == 17423
+        else:
+            assert ati["filtres"]["destination"] == "Fès" and ati["filtres"]["marche"] is None
+            assert chart["axe"] == "periode"
+            assert chart["points"] == [["2025-01", 5273], ["2024-01", 4976]]
+            assert data["comparaison"]["ecarts"]["ati"]["pourcentage"] == pytest.approx(100 * 297 / 4976)
+    model.invoke.assert_not_called()
+    retriever.assert_not_called()
+
+
+@pytest.mark.parametrize("space", ["  ", "\u00a0", "\n", "\u202f"])
+def test_pasted_spanish_text_preserves_compound_terms(api, space):
+    client, _, _ = api
+    question = SPANISH_YEAR.replace(" ", space).replace("llegadas", "lle\u200bgadas")
+    result = client.post("/chat", json={"question": question, "parcours": "documentaire"}).json()
+    assert result["donnees"]["indicateurs"]["ati"]["valeur"] == 17423
+
+
+@pytest.mark.parametrize("lang,question", [
+    ("es", "Compara ATI en Fez en 2025-01 con 2024-01."),
+    ("en", "Compare international tourist arrivals (ATI) in Fez in January 2025 with January 2024."),
+    ("en", "Compare arrivals in Fez in January 2025 to January 2024."),
+    ("ar", "قارن عدد الوافدين الدوليين في فاس في يناير ٢٠٢٥ مع يناير ٢٠٢٤."),
+    ("ary", "قارن ليا عدد الوافدين ففاس ف يناير 2025 مع يناير 2024."),
+    ("tr", "Fes için uluslararası varışları karşılaştır: Ocak 2025 ile Ocak 2024."),
+])
+def test_comparison_links_across_languages(api, lang, question):
+    client, _, _ = api
+    result = client.post("/chat", json={"question": question, "parcours": "analyse"}).json()
+    assert result["langue"] == lang
+    assert result["graphiques"][0]["points"] == [["2025-01", 5273], ["2024-01", 4976]]
+
+
+@pytest.mark.parametrize("question", [
+    "Compara las llegadas en Fez en enero de 2025.",
+    "Compara las llegadas en Fez en enero de 2025 con Agadir.",
+    "Compara las llegadas en Fez en enero de 2025 con enero de 2024 en Agadir.",
+    "Compara las llegadas en Fez en enero de 2025 con enero de 2024 con enero de 2023.",
+    "Compara las llegadas en Fez en enero de 2025 con 2024-13.",
+    "Compara las llegadas en Rabat en enero de 2025 con enero de 2024.",
+])
+def test_invalid_reference_or_scope_never_produces_a_comparison(api, question):
+    client, model, retriever = api
+    result = client.post("/chat", json={"question": question, "parcours": "documentaire"}).json()
+    assert result["statut"] == "clarification" and result["langue"] == "es"
+    assert result["comparaison"] is None and result["donnees"] is None
+    model.invoke.assert_not_called()
+    retriever.assert_not_called()

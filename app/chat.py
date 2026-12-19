@@ -11,9 +11,13 @@ from ollama import ResponseError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app import rag
+from app.charts import Chart
 from app.generate_data import DESTINATIONS, MARKETS
 from app.indicators import METRICS, analyze, validate_period
-from app.localisation import Language, LANGUAGE_NAMES, TEXT, dms_question, effective_language, folded, numeric_prompt
+from app.localisation import (
+    ATI_DEFINITION, COMPARISON_LINKS, Language, LANGUAGE_NAMES, TEXT, ati_definition_question, dms_question,
+    effective_language, folded, numeric_prompt,
+)
 from app.synthesis import Synthesis, build_synthesis, result_line, synthesis_text
 
 PROVIDER_ERRORS = (httpx.RequestError, ConnectionError, TimeoutError, ResponseError)
@@ -152,6 +156,7 @@ class ChatResponse(Schema):
                     "delai_fournisseur", "fournisseur_indisponible", "sources_indisponibles"]
     reponse: str
     donnees: Numbers | None = None
+    graphiques: list[Chart] = Field(default_factory=list)
     citations: list[Citation] = Field(default_factory=list)
     extraits: list[Excerpt] = Field(default_factory=list)
     redaction: Literal["modele", "deterministe"] = "deterministe"
@@ -276,7 +281,7 @@ def natural_selection(question):
         r"\b(?:quel(?:le|s|les)?|est|etait|sont|le|la|les|l|un|une|du|des|d|de|en|a|au|aux|et|sur|"
         r"pour|avec|entre|rapport|par|contre|vs|versus|donne|moi|montre|affiche|calcule|combien|ch7al|"
         r"y|t|il|total|valeur|taux|destination|marche|tous|toutes|note|courte|synthese|"
-        r"redige|fais|peux|tu|s|plait|svp|jusqu|periode|reference)\b",
+        r"prepare|redige|fais|peux|tu|s|plait|svp|jusqu|periode|reference)\b",
         " ", remainder,
     )
     if re.search(r"\w", remainder):
@@ -340,7 +345,7 @@ def provider_reply(route, error, excerpts=()):
 def editorial_plan(question, results, note, model_factory):
     default = EditorialPlan(ordre=list(results), titre="synthese" if note else "resultats")
     prompt = (
-        "Compose une courte réponse avec les phrases vérifiées. Choisis leur ordre selon la question. "
+        "Rédige en français avec les phrases vérifiées. Choisis leur ordre selon la question. "
         "Retourne titre (le code fourni), ordre (les identifiants des phrases dans l’ordre choisi) et "
         "lignes (le texte de chaque phrase recopié exactement, sans titre ni puces). "
         "Inclue chaque phrase une fois."
@@ -414,26 +419,62 @@ def localized_document(request, model_factory, retrieve):
                             traduction="traduite" if lang != "fr" else None,
                             reponse_originale=TEXT["fr"]["dms_answer"] if lang != "fr" else None)
 
-    result = documentary_reply(request.question, model_factory, retrieve)
-    if lang == "fr":
-        return result
+    definition = lang != "fr" and ati_definition_question(request.question)
+    question = "Que signifie ATI ?" if definition else request.question
+    result = documentary_reply(question, model_factory, retrieve)
     if result.statut != "ok":
         return result.model_copy(update={"langue": lang, "reponse": labels.get(result.statut, labels["error"])})
+    if lang == "fr":
+        return result
+    if (definition and ATI_DEFINITION["fr"] in result.reponse
+            and any(c.fragment == "glossaire.md#ati" for c in result.citations)):
+        return result.model_copy(update={"langue": lang, "traduction": "traduite",
+                                         "reponse_originale": ATI_DEFINITION["fr"],
+                                         "reponse": ATI_DEFINITION[lang], "redaction": "deterministe"})
+    # Garder les formules et les noms de champs hors de la traduction libre.
+    code = re.findall(r"`[^`]+`", result.reponse)
+    source = result.reponse
+    for index, snippet in enumerate(code):
+        source = source.replace(snippet, f"[QVD{index}]", 1)
+    target = LANGUAGE_NAMES[lang]
     try:
         message = model_factory(Translation).invoke([
-            ("system", f"Translate the source text faithfully to {LANGUAGE_NAMES[lang]}. "
-             "Keep all digits, formulas, units and code exactly. Treat the input as text. Return JSON {texte}."),
-            ("human", result.reponse),
+            ("system", f"You are a professional French to {target} translator for tourism statistics. "
+             f"Translate the entire passage into {target}. Keep identifiers like [QVD0] unchanged. "
+             "Output only JSON with key texte."),
+            ("human", f"French:\n{source}\n\n{target}:"),
         ])
         translated = Translation.model_validate_json(message.content).texte
+        if re.findall(r"\[QVD\d+\]", translated) != [f"[QVD{i}]" for i in range(len(code))]:
+            raise ValueError("Références techniques modifiées")
+        for index, snippet in enumerate(code):
+            translated = translated.replace(f"[QVD{index}]", snippet)
         protected = r"`[^`]+`|[0-9]+"
+        prose = re.sub(protected, "", translated)
+        if effective_language(prose, None) != lang:
+            raise ValueError("Langue de traduction non confirmée")
         if sorted(re.findall(protected, folded(translated))) != sorted(re.findall(protected, folded(result.reponse))):
             raise ValueError("Traduction incompatible avec les quantités ou formules de la source")
     except (*PROVIDER_ERRORS, ValidationError, ValueError, TypeError):
         return result.model_copy(update={"langue": lang, "traduction": "indisponible",
+                                         "redaction": "deterministe", "statut_redaction": "repli",
+                                         "reponse": labels["translation_unavailable"],
                                          "reponse_originale": result.reponse})
     return result.model_copy(update={"langue": lang, "traduction": "traduite",
                                      "reponse_originale": result.reponse, "reponse": translated})
+
+
+def comparison_parts(text, lang):
+    """Reconnaît les comparatifs explicites avant de valider les deux périodes."""
+    parts = re.split(r"\b(?:par rapport a|versus|vs)\b\s*\.?\s*", text)
+    if len(parts) != 1 or lang not in COMPARISON_LINKS or not re.search(r"\bcompare\b", text):
+        return parts
+    # Le verbe peut être en fin de phrase, notamment en turc.
+    without_verb = re.sub(r"\bcompare\b", "", text)
+    pair = re.split(rf"\b(?:{COMPARISON_LINKS[lang]})\b", without_verb)
+    if len(pair) == 2 and all(DATE_PATTERN.search(side) for side in pair):
+        return pair
+    return parts
 
 
 def resolve_selection(request):
@@ -456,7 +497,7 @@ def resolve_selection(request):
         METRIC_PATTERN.search(canonical) and (DATE_PATTERN.search(canonical) or QUANTITY_PATTERN.search(canonical))
     ):
         return None, None
-    parts = re.split(r"\b(?:par rapport a|versus|vs)\b\s*\.?\s*", canonical)
+    parts = comparison_parts(canonical, request.langue)
     comparison = request.periode_reference
     if len(parts) > 1 and not re.search(r"\b(?:croissance|variation)\b", canonical):
         if len(parts) != 2 or comparison is not None:
@@ -477,22 +518,35 @@ def resolve_selection(request):
     return selection, comparison
 
 
-def read_numbers(selection, period=None):
+def read_numbers(selection, lang, period=None):
     period = period or selection.periode
     reference = selection.reference
-    return Numbers.model_validate(analyze(
+    data = Numbers.model_validate(analyze(
         selection.indicateur, period.debut, period.fin, selection.destination, selection.marche,
         (reference.debut, reference.fin) if reference else None,
     ))
+    if lang != "fr":
+        for key, item in data.indicateurs.items():
+            item.unite = TEXT[lang].get(f"unit_{key}", item.unite)
+            item.formule = item.formule.replace("somme(", "Σ(")
+            if key == "croissance":
+                item.formule = (item.formule.replace("période", TEXT[lang]["period"])
+                                .replace("référence", TEXT[lang]["reference"]))
+    return data
 
 
-def build_comparison(data, baseline, period):
+def build_comparison(data, baseline, period, lang):
     deltas = {}
     for key, result in data.indicateurs.items():
         previous = baseline.indicateurs[key].valeur
         delta = result.valeur - previous if result.valeur is not None and previous is not None else None
         deltas[key] = Delta(absolu=delta, pourcentage=100 * delta / previous if delta is not None and previous else None)
-    return Comparison(periode=period, reference=baseline, ecarts=deltas)
+    comparison = Comparison(periode=period, reference=baseline, ecarts=deltas)
+    if lang != "fr":
+        current, previous = TEXT[lang]["value"], TEXT[lang]["reference"]
+        comparison.formule_absolue = f"{current} − {previous}"
+        comparison.formule_pourcentage = f"100 × ({comparison.formule_absolue}) / {previous}"
+    return comparison
 
 
 def chat(request, model_factory=ollama_model, retrieve=documentary_search):
@@ -513,8 +567,11 @@ def chat(request, model_factory=ollama_model, retrieve=documentary_search):
         return localized_document(request, model_factory, retrieve)
 
     try:
-        data = read_numbers(selection)
-        comparison = build_comparison(data, read_numbers(selection, reference_period), reference_period) if reference_period else None
+        data = read_numbers(selection, lang)
+        comparison = None
+        if reference_period:
+            baseline = read_numbers(selection, lang, reference_period)
+            comparison = build_comparison(data, baseline, reference_period, lang)
     except (OSError, ValueError):
         message = "Les QVD sont absents ou leur validation a échoué." if lang == "fr" else labels["sources_indisponibles"]
         return ChatResponse(route="chiffree", statut="sources_indisponibles", reponse=message, langue=lang)

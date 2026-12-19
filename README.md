@@ -565,8 +565,9 @@ les écarts absolus et relatifs. L’écart relatif reste indisponible pour
 une référence nulle, et les deux écarts sont absents si l’une des valeurs
 manque.
 
-La langue est choisie manuellement. Le français, l’arabe, la darija en
-écriture arabe, l’anglais, l’espagnol et le turc sont disponibles.
+Le menu fixe la langue des formulaires. En saisie libre, la langue détectée
+prévaut pour la réponse, ses graphiques et son PDF. Le français, l’arabe,
+la darija en écriture arabe, l’anglais, l’espagnol et le turc sont disponibles.
 Chaque exemple documentaire localisé et une question en texte libre
 sur les ATI ont été vérifiés dans Chromium. La reconnaissance couvre
 le vocabulaire du prototype. Les variantes dialectales et les
@@ -613,8 +614,8 @@ code. Les seuils et les répertoires `app/` et `tests/` sont conservés.
 
 Le choix « الدارجة المغربية » envoie toujours `ary` à l’API. Le HTML
 annonce `ar-MA` et l’interface s’affiche de droite à gauche. En saisie
-libre, un début anglais explicite comme « How many… » peut remplacer le
-français par défaut. Une demande explicite de quantité sans période
+libre, une question sans indice linguistique distinctif, comme « ATI 2025-08 »,
+garde la langue du menu. Une demande explicite de quantité sans période
 déclenche une clarification. Une période valide hors couverture garde
 le statut `sans_donnees`.
 
@@ -710,6 +711,9 @@ et de fin attendus (40 412 octets).
 
 ### Déploiement réservé à main
 
+> **État historique de la phase 6.** La condition a changé avec la PR nº 20.
+> Voir l’avertissement de la phase 8.0.1 avant toute intervention sur le CD.
+
 Le workflow Qualité exécute Pytest, les tests web, la couverture XML et
 LCOV, et Sonar lorsque les paramètres sont renseignés. Le job Azure
 dépend de ce résultat et s’exécute sur un push `main` uniquement si la
@@ -798,8 +802,8 @@ Le [journal de déploiement](docs/soutenance/preuves/workflow.txt) relie le comm
 L’[audit du 16 décembre 2026](docs/phase8/audit-8.0.md) décrit les tests,
 les conditions de livraison et les étapes proposées. La [procédure de retour
 arrière](docs/phase8/rollback.md) conserve les deux digests et les contrôles Azure.
-Un push sur `main`, y compris une fusion documentaire, peut déclencher le CD
-tant que `AZURE_DEPLOY_ENABLED` vaut `true`.
+Au moment de cet audit, un push sur `main` pouvait déclencher le CD
+si `AZURE_DEPLOY_ENABLED` valait `true`. La PR nº 20 a ensuite inversé la condition.
 
 Pour reproduire les tests locaux depuis la racine avec les dépendances installées,
 Python 3.12 et Node 24, lancer les commandes suivantes.
@@ -809,3 +813,188 @@ mkdir -p artifacts/phase8-0
 COVERAGE_FILE=artifacts/phase8-0/.coverage ./.venv/bin/python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:artifacts/phase8-0/coverage.xml
 npm run test:coverage
 ```
+
+## Phase 8.0.1 — Interface verticale et rapports touristiques
+
+> **Point de vigilance au 19 décembre 2026.** Sur `origin/main` au commit
+> `3fad982`, la condition de déploiement dans `.github/workflows/qualite.yml`
+> exige la valeur **false**. La variable de dépôt lue vaut **true**. Le job
+> Azure a été ignoré lors de la dernière fusion. Passer la variable seule
+> à false rendrait possible un déploiement au prochain push sur main.
+> Cette phase laisse les deux réglages intacts.
+
+### Démonstration locale
+
+Depuis la racine sur le Mac, avec le venv Python 3.12, les QVD, Ollama et
+l’index Chroma de phase 2 disponibles, lancer le serveur.
+
+```sh
+./.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8010 --no-access-log
+```
+
+Ouvrir [l’interface locale](http://127.0.0.1:8010/). La bannière, les trois onglets
+et le sélecteur de langue restent en place. Le formulaire et les résultats occupent
+la largeur de la bannière. Sur petit écran, les cellules de chaque indicateur sont
+regroupées pour préserver la lecture des comparaisons.
+
+1. **Question documentaire** — cliquer sur « Formule de la DMS », envoyer et ouvrir la citation.
+2. **Analyse intermodules** — garder la saisie libre décochée. Sélectionner Marrakech,
+   France, août 2025 pour le début et la fin. Activer la comparaison avec août 2024,
+   envoyer et ouvrir « Sources et calcul ». Vérifier 1 261 arrivées contre 1 996.
+3. **Rapport** — reprendre ces filtres, envoyer puis choisir « Télécharger le rapport PDF ».
+   Désactiver la comparaison pour la note courte. Choisir janvier à décembre 2025
+   pour la courbe. Pour les barres par marché, sélectionner Marrakech, août 2025
+   et tous les marchés. Choisir la langue avant d’envoyer une nouvelle demande.
+
+Le serveur valide la sélection et recalcule les indicateurs du PDF. Les cartes
+reprennent les mesures disponibles. Les ventilations graphiques réutilisent
+`select` et `calculate` sur les mêmes QVD, sans ajout de modèle ni de dépendance.
+Un mois isolé ne crée aucune courbe. Une série de mois incomplète est signalée.
+Les variations nécessitent une référence exploitable. Les formules emploient
+Σ pour les sommes. Les noms de fichiers et les champs techniques restent identiques
+dans les six langues. La date d’édition est en UTC.
+
+### Reproduire les contrôles
+
+Depuis la racine, avec les dépendances de développement et Node 24 installés,
+exécuter les tests suivants. Sur un clone neuf, installer les dépendances web
+avec `npm ci` au préalable.
+
+```sh
+mkdir -p artifacts/phase8-ui-pdf/controle
+d=artifacts/phase8-ui-pdf/controle
+COVERAGE_FILE="$d/.coverage" ./.venv/bin/python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:"$d/coverage.xml"
+npm run test:coverage
+```
+
+Les preuves locales sont dans `artifacts/phase8-ui-pdf/` (ignoré par Git).
+Le dossier contient les captures `avant/` et `apres/`, les exemples dans `pdf/`
+et les rapports de validation dans `controle/`. Le dossier de soutenance de
+phase 7 est indépendant. Pour un exemple PDF via l’API locale, serveur démarré,
+exécuter dans un second terminal :
+
+```sh
+curl -fsS http://127.0.0.1:8010/rapport.pdf \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Rapport","langue":"fr","filtres":{"indicateur":"croise","periode":{"debut":"2025-08","fin":"2025-08"},"destination":"Marrakech","marche":"France"},"periode_reference":{"debut":"2024-08","fin":"2024-08"}}' \
+  -o /tmp/onmt-comparaison.pdf
+open /tmp/onmt-comparaison.pdf
+```
+
+## Phase 8.0.2 — Historique, graphiques et rapports A4
+
+Sur le Mac déjà configuré, démarrer Ollama s’il est arrêté, puis lancer depuis
+la racine du dépôt avec les QVD et l’index Chroma locaux.
+
+```sh
+ollama list
+./.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8022 --no-access-log
+```
+
+Ouvrir [l’application locale](http://127.0.0.1:8022/). Si le serveur est
+déjà actif, ouvrir directement la page. Les essais du 19 décembre 2026
+ont utilisé Chromium à 1 440 et 390 pixels de largeur, Ollama avec
+`qwen2.5:3b` et `embeddinggemma:300m`, et les données synthétiques du dépôt.
+
+### Cinq questions vérifiées
+
+Dans **Analyse intermodules**, choisir **Français**, cocher **Votre question**
+et envoyer chaque ligne séparément. Aucun filtre du formulaire à remplir.
+
+| Question à copier | Graphique observé |
+|---|---|
+| Donne les ATI à Marrakech en 2025 pour le marché France. | Courbe de janvier à décembre, 17 423 arrivées. Maximum de 2 034 en juillet. |
+| Compare les ATI à Fès en janvier 2025 par rapport à janvier 2024. | Deux barres, 5 273 contre 4 976 arrivées, tous marchés. |
+| Compare les ATI, les sièges et le budget engagé à Marrakech en août 2025 pour la France par rapport à août 2024. | Trois paires de barres, 1 261 contre 1 996 arrivées, 3 003 contre 2 994 sièges, 340 416 contre 339 430 MAD. |
+| Donne les ATI en août 2025 pour le marché France. | Quatre destinations, 6 361 arrivées au total. |
+| Donne les ATI à Marrakech en août 2025. | Cinq marchés, 9 800 arrivées au total. |
+
+Les ATI proviennent de `performance.qvd` (somme de `ati`), les sièges de
+`commercial.qvd` (somme de `sieges`) et le budget de `finance.qvd` (somme de
+`budget_engage_mad`). Les filtres portent sur `mois`, `destination` et `marche`.
+La réponse de `POST /chat` ajoute `graphiques` avec l’indicateur, l’axe et
+les points. Le navigateur et le PDF utilisent les mêmes séries calculées en
+Python. Une période incomplète ne produit aucune courbe. Un seul mois avec
+destination et marché fixés nécessite une référence pour obtenir des barres.
+Lors de cet essai, la rédaction des exemples 1, 2, 4 et 5 a utilisé le rendu
+de secours après validation de la sortie du modèle. Les cinq calculs ont abouti.
+
+### Vérifier l’historique et le PDF
+
+Décocher **Votre question**. Dans **Rapport**, envoyer Marrakech, France,
+août 2025 comparé à août 2024. Désactiver la comparaison et envoyer Casablanca,
+France, de juin à août 2025. Changer les filtres puis télécharger le PDF de
+chaque message. Le premier doit encore indiquer 1 261 arrivées à Marrakech,
+le second 4 539 à Casablanca. L’historique reste disponible lors des changements
+d’onglet et de langue jusqu’au rechargement de la page. Le téléchargement
+recalcule les KPI sur les QVD avec les paramètres du message d’origine.
+
+L’en-tête associe le visuel local de la médina à
+[Merzouga, Vesperal Vertigo, CC0](https://commons.wikimedia.org/wiki/File:Merzouga.20200114.12.jpg).
+Les fichiers de contrôle et la galerie sont locaux et ignorés par Git.
+Pour les consulter puis reproduire les tests avec Node 24 et le venv Python 3.12,
+utiliser un second terminal.
+
+```sh
+open artifacts/phase8-ui-pdf-2/index.html
+d=artifacts/phase8-ui-pdf-2/controle
+mkdir -p "$d"
+COVERAGE_FILE="$d/.coverage" ./.venv/bin/python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:"$d/coverage.xml"
+npm run test:coverage
+```
+
+### Correction 8.0.2 — langue de chaque échange
+
+Pour tester la version corrigée avec les modèles Ollama et l’index existants,
+ouvrir un nouveau serveur depuis la racine puis actualiser la page.
+
+```sh
+./.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8023 --reload --reload-dir app --no-access-log
+```
+
+Sur [le port 8023](http://127.0.0.1:8023/), garder le menu en français.
+Dans **Analyse intermodules**, cocher **Votre question**. Envoyer
+« Show international arrivals in Marrakech in 2025 from France. » puis
+« Muéstrame las llegadas internacionales en Marrakech en 2025 desde Francia. ».
+Les deux courbes donnent 17 423 arrivées et douze points, avec leurs titres
+et leurs unités en anglais puis en espagnol.
+
+Les indices linguistiques sont communs au serveur et au message d’erreur
+réseau du navigateur. Les demandes qui contiennent des filtres structurés
+conservent la langue choisie. Les termes techniques des QVD gardent leur
+orthographe. Qwen sélectionne des phrases françaises vérifiées avant la
+traduction. Les définitions relues de la DMS et des ATI dépendent de
+preuves documentaires. Si la traduction libre échoue aux contrôles de langue
+ou de nombres, un message localisé renvoie vers les originaux français.
+
+Les essais locaux des trois parcours, leurs questions exactes, les captures,
+les PDF et les sorties de tests sont dans
+`artifacts/phase8-ui-pdf-2/langues/verification.md` et son dossier (hors Git).
+Pour rejouer les tests depuis un second terminal avec Node 24 et Python 3.12 :
+
+```sh
+./.venv/bin/python -m pytest -q --cov
+npm run test:coverage
+```
+
+### Soutenance — routage des comparaisons multilingues sur 8023
+
+Avec le serveur précédent, ouvrir [l’interface locale](http://127.0.0.1:8023/)
+et forcer l’actualisation dans Chromium sur Mac avec Cmd + Maj + R.
+Choisir **Question documentaire** ou **Analyse intermodules → Votre question**.
+Envoyer séparément ces questions avec le menu en français ou en espagnol.
+
+1. Muéstrame las llegadas internacionales en Marrakech en 2025 desde Francia.
+2. Compara las llegadas de turistas internacionales (ATI) en Fez en enero de 2025 con enero de 2024.
+
+Les huit essais Chromium ont utilisé la route chiffrée. Le premier résultat
+affiche une courbe de douze mois et 17 423 arrivées. Le second compare
+5 273 à 4 976 arrivées à Fès, tous marchés, soit +297 et +5,9686 %.
+Les deux calculs utilisent le champ `ati` de `performance.qvd`.
+La normalisation traite les espaces de copie et reconnaît les comparaisons
+avec deux périodes explicites. Une référence ambiguë ou un filtre inconnu
+reste soumis à clarification. Les questions, captures et preuves locales
+sont dans `artifacts/phase8-ui-pdf-2/routage/verification.md` (hors Git).
+
+Pour rejouer les tests de routage, exécuter
+`./.venv/bin/python -m pytest -q tests/test_chat.py`.
