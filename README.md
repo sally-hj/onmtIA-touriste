@@ -772,4 +772,40 @@ Le chat documentaire a cité `formules.md#croissance`. Le chat
 chiffré a renvoyé 7 065 arrivées à Agadir en juillet 2025, tous marchés,
 avec `performance.qvd` et le champ `ati` comme preuve. Les 79 tests
 Pytest et 8 tests web ont réussi. Les journaux locaux se trouvent
-dans `artifacts/phase6/`. Le workflow distant et la révision restent à vérifier.
+dans `artifacts/phase6/`. La vérification distante ultérieure figure dans le dossier de soutenance.
+
+## Phase 7 — Soutenance
+
+Le [rapport PDF](docs/soutenance/rapport.pdf) et sa [source Markdown](docs/soutenance/rapport.md)
+documentent les deux cours et les sept preuves. Le [PDF touristique](docs/soutenance/rapport-touristique.pdf)
+est la note de Marrakech téléchargée depuis Azure. Suivre la [checklist](docs/soutenance/checklist.md)
+et le [scénario de cinq minutes](docs/soutenance/demo.md) pour la présentation.
+
+Depuis la racine du dépôt, dans l’environnement Python 3.12 avec les dépendances de test,
+reproduire le contrôle de couverture et ouvrir les deux PDF sur macOS.
+
+```sh
+./.venv/bin/python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:coverage.xml
+open docs/soutenance/rapport.pdf docs/soutenance/rapport-touristique.pdf
+```
+
+Le 13 décembre 2026, la suite locale a donné 87 tests réussis et 92 % de couverture.
+Le [journal de déploiement](docs/soutenance/preuves/workflow.txt) relie le commit
+`9481ef1d` aux deux images et à la révision Azure.
+
+## Phase 8.0 — Audit et retour arrière
+
+L’[audit du 16 décembre 2026](docs/phase8/audit-8.0.md) décrit les tests,
+les conditions de livraison et les étapes proposées. La [procédure de retour
+arrière](docs/phase8/rollback.md) conserve les deux digests et les contrôles Azure.
+Un push sur `main`, y compris une fusion documentaire, peut déclencher le CD
+tant que `AZURE_DEPLOY_ENABLED` vaut `true`.
+
+Pour reproduire les tests locaux depuis la racine avec les dépendances installées,
+Python 3.12 et Node 24, lancer les commandes suivantes.
+
+```sh
+mkdir -p artifacts/phase8-0
+COVERAGE_FILE=artifacts/phase8-0/.coverage ./.venv/bin/python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:artifacts/phase8-0/coverage.xml
+npm run test:coverage
+```

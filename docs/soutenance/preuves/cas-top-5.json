@@ -1,0 +1,1947 @@
+[
+  {
+    "id": "DOC-01",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Que signifie ATI dans le prototype ?",
+    "reference": "ATI désigne les arrivées touristiques internationales. Le champ ati les compte par mois, destination et marché d’origine.",
+    "sources_attendues": [
+      "glossaire.md#ati",
+      "conventions.md#performance"
+    ],
+    "statut_attendu": "ok",
+    "route": "documentaire",
+    "statut": "ok",
+    "reponse": "ATI signifie arrivées touristiques internationales. Dans le jeu synthétique, le champ `ati` compte les arrivées selon le mois, la destination et le marché d'origine. Une même personne peut effectuer plusieurs séjours.",
+    "donnees": null,
+    "citations": [
+      {
+        "fichier": "glossaire.md",
+        "section": "Arrivées touristiques internationales",
+        "fragment": "glossaire.md#ati"
+      }
+    ],
+    "extraits": [
+      {
+        "fichier": "glossaire.md",
+        "section": "Arrivées touristiques internationales",
+        "fragment": "glossaire.md#ati",
+        "texte": "Arrivées touristiques internationales\n\nATI signifie arrivées touristiques internationales. Dans le jeu synthétique,\nle champ `ati` compte les arrivées selon le mois, la destination et le marché\nd’origine. Une même personne peut effectuer plusieurs séjours.",
+        "distance_cosinus": 0.5095964670181274,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Croissance des arrivées",
+        "fragment": "formules.md#croissance",
+        "texte": "Croissance des arrivées\n\nLa croissance des ATI en pourcentage vaut\n`100 × (somme(ati) période / somme(ati) référence − 1)`. Les deux périodes\ndoivent être explicites et utilisent les mêmes filtres de destination et de marché.\nSi la période de référence contient zéro arrivée, le taux est indéfini.",
+        "distance_cosinus": 0.6184200048446655,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Totaux additifs",
+        "fragment": "formules.md#totaux",
+        "texte": "Totaux additifs\n\nSur les lignes filtrées, les ATI valent `somme(ati)` en arrivées et les nuitées\nvalent `somme(nuitees)` en nuits. Les sièges offerts valent `somme(sieges)` en\nsièges. Le budget engagé vaut `somme(budget_engage_mad)` en MAD.",
+        "distance_cosinus": 0.6526319980621338,
+        "retenu": true
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Table Performance",
+        "fragment": "conventions.md#performance",
+        "texte": "Table Performance\n\n`performance.qvd` contient `ati` (arrivées touristiques internationales) et\n`nuitees` (nuits de séjour). Les deux mesures sont des entiers positifs ou nuls\npour chaque mois, destination et marché d’origine.",
+        "distance_cosinus": 0.7023791074752808,
+        "retenu": false
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Ratios entre modules",
+        "fragment": "formules.md#ratios-croises",
+        "texte": "Ratios entre modules\n\nLe budget par arrivée vaut `somme(budget_engage_mad) / somme(ati)` en MAD par\narrivée. Les arrivées par siège valent `somme(ati) / somme(sieges)`. Ces ratios\nportent sur les clés communes des tables. Un dénominateur nul rend le ratio indéfini.",
+        "distance_cosinus": 0.7100850343704224,
+        "retenu": false
+      }
+    ],
+    "redaction": "modele",
+    "statut_redaction": "ok",
+    "latence_chat_s": 1.2549724170003174,
+    "controles": {
+      "statut_correct": true,
+      "sources_correctes": true
+    },
+    "ragas": {
+      "fidelite": 1.0,
+      "pertinence": 0.6269678601795066,
+      "precision_contextes": 0.99999999998
+    },
+    "non_admissible": {},
+    "erreurs": {},
+    "latence_ragas_s": 13.024069791999864
+  },
+  {
+    "id": "DOC-02",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Comment calcule-t-on la durée moyenne de séjour (DMS) ?",
+    "reference": "La DMS est le total des nuitées divisé par le total des ATI sur les lignes filtrées, en nuitées par arrivée. Avec un total d’ATI nul, elle est indéfinie.",
+    "sources_attendues": [
+      "formules.md#dms",
+      "glossaire.md#dms"
+    ],
+    "statut_attendu": "ok",
+    "route": "documentaire",
+    "statut": "ok",
+    "reponse": "Pour calculer la durée moyenne de séjour (DMS), on divise `somme(nuitees)` par\n`somme(ati)` sur les lignes filtrées. L’unité est la nuitée par arrivée.\nLe ratio agrégé pondère chaque ligne par son nombre d’arrivées. Si la somme\ndes arrivées est nulle, la DMS est indéfinie.",
+    "donnees": null,
+    "citations": [
+      {
+        "fichier": "formules.md",
+        "section": "Calcul de la DMS",
+        "fragment": "formules.md#dms"
+      }
+    ],
+    "extraits": [
+      {
+        "fichier": "formules.md",
+        "section": "Calcul de la DMS",
+        "fragment": "formules.md#dms",
+        "texte": "Calcul de la DMS\n\nPour calculer la durée moyenne de séjour (DMS), on divise `somme(nuitees)` par\n`somme(ati)` sur les lignes filtrées. L’unité est la nuitée par arrivée.\nLe ratio agrégé pondère chaque ligne par son nombre d’arrivées. Si la somme\ndes arrivées est nulle, la DMS est indéfinie.",
+        "distance_cosinus": 0.18179190158843994,
+        "retenu": true
+      },
+      {
+        "fichier": "glossaire.md",
+        "section": "Durée moyenne de séjour",
+        "fragment": "glossaire.md#dms",
+        "texte": "Durée moyenne de séjour\n\nLa durée moyenne de séjour (DMS) exprime le nombre moyen de nuitées par arrivée.\nSur une sélection, elle correspond au total des nuitées divisé par le total des\narrivées touristiques internationales. Avec zéro arrivée, la DMS est indéfinie.",
+        "distance_cosinus": 0.2253040075302124,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Ratios entre modules",
+        "fragment": "formules.md#ratios-croises",
+        "texte": "Ratios entre modules\n\nLe budget par arrivée vaut `somme(budget_engage_mad) / somme(ati)` en MAD par\narrivée. Les arrivées par siège valent `somme(ati) / somme(sieges)`. Ces ratios\nportent sur les clés communes des tables. Un dénominateur nul rend le ratio indéfini.",
+        "distance_cosinus": 0.6753010749816895,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Croissance des arrivées",
+        "fragment": "formules.md#croissance",
+        "texte": "Croissance des arrivées\n\nLa croissance des ATI en pourcentage vaut\n`100 × (somme(ati) période / somme(ati) référence − 1)`. Les deux périodes\ndoivent être explicites et utilisent les mêmes filtres de destination et de marché.\nSi la période de référence contient zéro arrivée, le taux est indéfini.",
+        "distance_cosinus": 0.6836805939674377,
+        "retenu": true
+      },
+      {
+        "fichier": "glossaire.md",
+        "section": "Arrivées touristiques internationales",
+        "fragment": "glossaire.md#ati",
+        "texte": "Arrivées touristiques internationales\n\nATI signifie arrivées touristiques internationales. Dans le jeu synthétique,\nle champ `ati` compte les arrivées selon le mois, la destination et le marché\nd’origine. Une même personne peut effectuer plusieurs séjours.",
+        "distance_cosinus": 0.7013298273086548,
+        "retenu": false
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.739586749999944,
+    "controles": {
+      "statut_correct": true,
+      "sources_correctes": true
+    },
+    "ragas": {
+      "fidelite": 1.0,
+      "pertinence": 0.9226307853414422,
+      "precision_contextes": 0.99999999995
+    },
+    "non_admissible": {},
+    "erreurs": {},
+    "latence_ragas_s": 17.265301458000977
+  },
+  {
+    "id": "DOC-03",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quelle est la convention de clé pour joindre les trois tables ?",
+    "reference": "La clé de jointure un-à-un est le triplet mois, destination, marche. Une clé répétée peut multiplier les lignes et fausser les sommes.",
+    "sources_attendues": [
+      "conventions.md#cle"
+    ],
+    "statut_attendu": "ok",
+    "route": "documentaire",
+    "statut": "refus",
+    "reponse": "Les extraits retrouvés sont insuffisants pour répondre à cette question.",
+    "donnees": null,
+    "citations": [],
+    "extraits": [
+      {
+        "fichier": "conventions.md",
+        "section": "Clé commune et jointure",
+        "fragment": "conventions.md#cle",
+        "texte": "Clé commune et jointure\n\nLa clé unique est le triplet `(mois, destination, marche)`. Le mois civil est\nun texte AAAA-MM, la destination est une ville et le marché désigne l’origine.\nLes trois QVD partagent les mêmes clés pour une jointure un-à-un. Une clé\ndupliquée peut multiplier les lignes et fausser les sommes.",
+        "distance_cosinus": 0.5096848011016846,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Ratios entre modules",
+        "fragment": "formules.md#ratios-croises",
+        "texte": "Ratios entre modules\n\nLe budget par arrivée vaut `somme(budget_engage_mad) / somme(ati)` en MAD par\narrivée. Les arrivées par siège valent `somme(ati) / somme(sieges)`. Ces ratios\nportent sur les clés communes des tables. Un dénominateur nul rend le ratio indéfini.",
+        "distance_cosinus": 0.776137113571167,
+        "retenu": false
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Table Commercial",
+        "fragment": "conventions.md#commercial",
+        "texte": "Table Commercial\n\n`commercial.qvd` contient `sieges`, le nombre entier positif ou nul de sièges\naériens offerts par mois, destination et marché d’origine.",
+        "distance_cosinus": 0.795900821685791,
+        "retenu": false
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Table Performance",
+        "fragment": "conventions.md#performance",
+        "texte": "Table Performance\n\n`performance.qvd` contient `ati` (arrivées touristiques internationales) et\n`nuitees` (nuits de séjour). Les deux mesures sont des entiers positifs ou nuls\npour chaque mois, destination et marché d’origine.",
+        "distance_cosinus": 0.8022858500480652,
+        "retenu": false
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Totaux additifs",
+        "fragment": "formules.md#totaux",
+        "texte": "Totaux additifs\n\nSur les lignes filtrées, les ATI valent `somme(ati)` en arrivées et les nuitées\nvalent `somme(nuitees)` en nuits. Les sièges offerts valent `somme(sieges)` en\nsièges. Le budget engagé vaut `somme(budget_engage_mad)` en MAD.",
+        "distance_cosinus": 0.8199616074562073,
+        "retenu": false
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 2.928923917001157,
+    "controles": {
+      "statut_correct": false,
+      "sources_correctes": false
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.9999999999
+    },
+    "non_admissible": {
+      "fidelite": "pas de réponse étayée dans les deux configurations",
+      "pertinence": "pas de réponse étayée dans les deux configurations"
+    },
+    "erreurs": {},
+    "latence_ragas_s": 8.241719749999902
+  },
+  {
+    "id": "DOC-04",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quel champ du fichier Finance représente le budget engagé et dans quelle unité ?",
+    "reference": "Dans finance.qvd, budget_engage_mad est un montant engagé en dirhams marocains entiers.",
+    "sources_attendues": [
+      "conventions.md#finance"
+    ],
+    "statut_attendu": "ok",
+    "route": "documentaire",
+    "statut": "refus",
+    "reponse": "Les extraits retrouvés sont insuffisants pour répondre à cette question.",
+    "donnees": null,
+    "citations": [],
+    "extraits": [
+      {
+        "fichier": "conventions.md",
+        "section": "Table Finance",
+        "fragment": "conventions.md#finance",
+        "texte": "Table Finance\n\n`finance.qvd` contient `budget_engage_mad`, un montant engagé exprimé en\ndirhams marocains entiers, positif ou nul, par mois, destination et marché\nd’origine.",
+        "distance_cosinus": 0.40113359689712524,
+        "retenu": true
+      },
+      {
+        "fichier": "glossaire.md",
+        "section": "Capacité aérienne et budget engagé",
+        "fragment": "glossaire.md#capacite-budget",
+        "texte": "Capacité aérienne et budget engagé\n\nLes sièges aériens sont des places offertes. Le budget engagé correspond au\nmontant des engagements, exprimé en dirhams marocains (MAD). Les paiements\neffectifs et les passagers transportés sont des mesures distinctes.",
+        "distance_cosinus": 0.5637199282646179,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Totaux additifs",
+        "fragment": "formules.md#totaux",
+        "texte": "Totaux additifs\n\nSur les lignes filtrées, les ATI valent `somme(ati)` en arrivées et les nuitées\nvalent `somme(nuitees)` en nuits. Les sièges offerts valent `somme(sieges)` en\nsièges. Le budget engagé vaut `somme(budget_engage_mad)` en MAD.",
+        "distance_cosinus": 0.5992129445075989,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Ratios entre modules",
+        "fragment": "formules.md#ratios-croises",
+        "texte": "Ratios entre modules\n\nLe budget par arrivée vaut `somme(budget_engage_mad) / somme(ati)` en MAD par\narrivée. Les arrivées par siège valent `somme(ati) / somme(sieges)`. Ces ratios\nportent sur les clés communes des tables. Un dénominateur nul rend le ratio indéfini.",
+        "distance_cosinus": 0.6250337362289429,
+        "retenu": true
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Filtres et périmètre",
+        "fragment": "conventions.md#periode",
+        "texte": "Filtres et périmètre\n\nLes deux bornes mensuelles sont inclusives. L’absence de filtre de destination\nou de marché agrège toutes les valeurs disponibles sur cette dimension.\nLes données couvrent janvier 2024 à décembre 2026 et sont synthétiques.",
+        "distance_cosinus": 0.7335352897644043,
+        "retenu": false
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 1.6222782080003526,
+    "controles": {
+      "statut_correct": false,
+      "sources_correctes": false
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.999999999975
+    },
+    "non_admissible": {
+      "fidelite": "pas de réponse étayée dans les deux configurations",
+      "pertinence": "pas de réponse étayée dans les deux configurations"
+    },
+    "erreurs": {},
+    "latence_ragas_s": 7.4747659169988765
+  },
+  {
+    "id": "DOC-05",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quelle est la formule de croissance des arrivées ?",
+    "reference": "La croissance des ATI est 100 × (total des ATI de la période / total des ATI de référence − 1), en pourcentage, avec les mêmes filtres géographiques.",
+    "sources_attendues": [
+      "formules.md#croissance"
+    ],
+    "statut_attendu": "ok",
+    "route": "documentaire",
+    "statut": "ok",
+    "reponse": "La croissance des ATI en pourcentage vaut\n`100 × (somme(ati) période / somme(ati) référence − 1)`. Les deux périodes\ndoivent être explicites et utilisent les mêmes filtres de destination et de marché.\nSi la période de référence contient zéro arrivée, le taux est indéfini.",
+    "donnees": null,
+    "citations": [
+      {
+        "fichier": "formules.md",
+        "section": "Croissance des arrivées",
+        "fragment": "formules.md#croissance"
+      }
+    ],
+    "extraits": [
+      {
+        "fichier": "formules.md",
+        "section": "Croissance des arrivées",
+        "fragment": "formules.md#croissance",
+        "texte": "Croissance des arrivées\n\nLa croissance des ATI en pourcentage vaut\n`100 × (somme(ati) période / somme(ati) référence − 1)`. Les deux périodes\ndoivent être explicites et utilisent les mêmes filtres de destination et de marché.\nSi la période de référence contient zéro arrivée, le taux est indéfini.",
+        "distance_cosinus": 0.3320617079734802,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Ratios entre modules",
+        "fragment": "formules.md#ratios-croises",
+        "texte": "Ratios entre modules\n\nLe budget par arrivée vaut `somme(budget_engage_mad) / somme(ati)` en MAD par\narrivée. Les arrivées par siège valent `somme(ati) / somme(sieges)`. Ces ratios\nportent sur les clés communes des tables. Un dénominateur nul rend le ratio indéfini.",
+        "distance_cosinus": 0.5940130352973938,
+        "retenu": true
+      },
+      {
+        "fichier": "glossaire.md",
+        "section": "Arrivées touristiques internationales",
+        "fragment": "glossaire.md#ati",
+        "texte": "Arrivées touristiques internationales\n\nATI signifie arrivées touristiques internationales. Dans le jeu synthétique,\nle champ `ati` compte les arrivées selon le mois, la destination et le marché\nd’origine. Une même personne peut effectuer plusieurs séjours.",
+        "distance_cosinus": 0.6269525289535522,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Calcul de la DMS",
+        "fragment": "formules.md#dms",
+        "texte": "Calcul de la DMS\n\nPour calculer la durée moyenne de séjour (DMS), on divise `somme(nuitees)` par\n`somme(ati)` sur les lignes filtrées. L’unité est la nuitée par arrivée.\nLe ratio agrégé pondère chaque ligne par son nombre d’arrivées. Si la somme\ndes arrivées est nulle, la DMS est indéfinie.",
+        "distance_cosinus": 0.6428605914115906,
+        "retenu": true
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Table Performance",
+        "fragment": "conventions.md#performance",
+        "texte": "Table Performance\n\n`performance.qvd` contient `ati` (arrivées touristiques internationales) et\n`nuitees` (nuits de séjour). Les deux mesures sont des entiers positifs ou nuls\npour chaque mois, destination et marché d’origine.",
+        "distance_cosinus": 0.6493106484413147,
+        "retenu": true
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "repli",
+    "latence_chat_s": 2.152002958000594,
+    "controles": {
+      "statut_correct": true,
+      "sources_correctes": true
+    },
+    "ragas": {
+      "fidelite": 0.0,
+      "pertinence": 0.567902317274927,
+      "precision_contextes": 0.8333333332916666
+    },
+    "non_admissible": {},
+    "erreurs": {},
+    "latence_ragas_s": 18.572247708998475
+  },
+  {
+    "id": "DOC-06",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quelle différence y a-t-il entre un résultat absent et un total nul ?",
+    "reference": "La sélection vide produit une valeur absente. Un total de zéro est possible si des lignes existent. Un dénominateur nul rend le ratio indéfini.",
+    "sources_attendues": [
+      "formules.md#resultat-absent"
+    ],
+    "statut_attendu": "ok",
+    "route": "documentaire",
+    "statut": "refus",
+    "reponse": "Les extraits retrouvés sont insuffisants pour répondre à cette question.",
+    "donnees": null,
+    "citations": [],
+    "extraits": [
+      {
+        "fichier": "formules.md",
+        "section": "Résultat absent et total nul",
+        "fragment": "formules.md#resultat-absent",
+        "texte": "Résultat absent et total nul\n\nUne sélection vide produit une valeur absente. Un total sur des lignes présentes\npeut valoir zéro. Un ratio avec dénominateur nul est indéfini. Les calculs sur les\ndonnées tabulaires du prototype sont exécutés par le module Python des indicateurs.",
+        "distance_cosinus": 0.44583410024642944,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Totaux additifs",
+        "fragment": "formules.md#totaux",
+        "texte": "Totaux additifs\n\nSur les lignes filtrées, les ATI valent `somme(ati)` en arrivées et les nuitées\nvalent `somme(nuitees)` en nuits. Les sièges offerts valent `somme(sieges)` en\nsièges. Le budget engagé vaut `somme(budget_engage_mad)` en MAD.",
+        "distance_cosinus": 0.7153489589691162,
+        "retenu": false
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Croissance des arrivées",
+        "fragment": "formules.md#croissance",
+        "texte": "Croissance des arrivées\n\nLa croissance des ATI en pourcentage vaut\n`100 × (somme(ati) période / somme(ati) référence − 1)`. Les deux périodes\ndoivent être explicites et utilisent les mêmes filtres de destination et de marché.\nSi la période de référence contient zéro arrivée, le taux est indéfini.",
+        "distance_cosinus": 0.7474567890167236,
+        "retenu": false
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Ratios entre modules",
+        "fragment": "formules.md#ratios-croises",
+        "texte": "Ratios entre modules\n\nLe budget par arrivée vaut `somme(budget_engage_mad) / somme(ati)` en MAD par\narrivée. Les arrivées par siège valent `somme(ati) / somme(sieges)`. Ces ratios\nportent sur les clés communes des tables. Un dénominateur nul rend le ratio indéfini.",
+        "distance_cosinus": 0.7639133930206299,
+        "retenu": false
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Calcul de la DMS",
+        "fragment": "formules.md#dms",
+        "texte": "Calcul de la DMS\n\nPour calculer la durée moyenne de séjour (DMS), on divise `somme(nuitees)` par\n`somme(ati)` sur les lignes filtrées. L’unité est la nuitée par arrivée.\nLe ratio agrégé pondère chaque ligne par son nombre d’arrivées. Si la somme\ndes arrivées est nulle, la DMS est indéfinie.",
+        "distance_cosinus": 0.7698530554771423,
+        "retenu": false
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.6311947920003149,
+    "controles": {
+      "statut_correct": false,
+      "sources_correctes": false
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.9999999999
+    },
+    "non_admissible": {
+      "fidelite": "pas de réponse étayée dans les deux configurations",
+      "pertinence": "pas de réponse étayée dans les deux configurations"
+    },
+    "erreurs": {},
+    "latence_ragas_s": 8.387547415999506
+  },
+  {
+    "id": "DOC-07",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quelle formule donne le budget par arrivée dans le prototype ?",
+    "reference": "Le budget par arrivée est la somme de budget_engage_mad divisée par la somme de ati, en MAD par arrivée.",
+    "sources_attendues": [
+      "formules.md#ratios-croises"
+    ],
+    "statut_attendu": "ok",
+    "route": "documentaire",
+    "statut": "refus",
+    "reponse": "Les extraits retrouvés sont insuffisants pour répondre à cette question.",
+    "donnees": null,
+    "citations": [],
+    "extraits": [
+      {
+        "fichier": "formules.md",
+        "section": "Ratios entre modules",
+        "fragment": "formules.md#ratios-croises",
+        "texte": "Ratios entre modules\n\nLe budget par arrivée vaut `somme(budget_engage_mad) / somme(ati)` en MAD par\narrivée. Les arrivées par siège valent `somme(ati) / somme(sieges)`. Ces ratios\nportent sur les clés communes des tables. Un dénominateur nul rend le ratio indéfini.",
+        "distance_cosinus": 0.5080125331878662,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Totaux additifs",
+        "fragment": "formules.md#totaux",
+        "texte": "Totaux additifs\n\nSur les lignes filtrées, les ATI valent `somme(ati)` en arrivées et les nuitées\nvalent `somme(nuitees)` en nuits. Les sièges offerts valent `somme(sieges)` en\nsièges. Le budget engagé vaut `somme(budget_engage_mad)` en MAD.",
+        "distance_cosinus": 0.6246004700660706,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Croissance des arrivées",
+        "fragment": "formules.md#croissance",
+        "texte": "Croissance des arrivées\n\nLa croissance des ATI en pourcentage vaut\n`100 × (somme(ati) période / somme(ati) référence − 1)`. Les deux périodes\ndoivent être explicites et utilisent les mêmes filtres de destination et de marché.\nSi la période de référence contient zéro arrivée, le taux est indéfini.",
+        "distance_cosinus": 0.625374436378479,
+        "retenu": true
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Table Finance",
+        "fragment": "conventions.md#finance",
+        "texte": "Table Finance\n\n`finance.qvd` contient `budget_engage_mad`, un montant engagé exprimé en\ndirhams marocains entiers, positif ou nul, par mois, destination et marché\nd’origine.",
+        "distance_cosinus": 0.6486151218414307,
+        "retenu": true
+      },
+      {
+        "fichier": "glossaire.md",
+        "section": "Capacité aérienne et budget engagé",
+        "fragment": "glossaire.md#capacite-budget",
+        "texte": "Capacité aérienne et budget engagé\n\nLes sièges aériens sont des places offertes. Le budget engagé correspond au\nmontant des engagements, exprimé en dirhams marocains (MAD). Les paiements\neffectifs et les passagers transportés sont des mesures distinctes.",
+        "distance_cosinus": 0.67055344581604,
+        "retenu": true
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.5526293749990145,
+    "controles": {
+      "statut_correct": false,
+      "sources_correctes": false
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.8666666666377778
+    },
+    "non_admissible": {
+      "fidelite": "pas de réponse étayée dans les deux configurations",
+      "pertinence": "pas de réponse étayée dans les deux configurations"
+    },
+    "erreurs": {},
+    "latence_ragas_s": 9.739159332999407
+  },
+  {
+    "id": "DOC-08",
+    "lot": "evaluation",
+    "categorie": "documentaire",
+    "question": "Quel champ décrit les sièges offerts dans la table Commercial ?",
+    "reference": "Dans commercial.qvd, sieges contient le nombre de places aériennes offertes par mois, destination et marché.",
+    "sources_attendues": [
+      "conventions.md#commercial"
+    ],
+    "statut_attendu": "ok",
+    "route": "documentaire",
+    "statut": "refus",
+    "reponse": "Les extraits retrouvés sont insuffisants pour répondre à cette question.",
+    "donnees": null,
+    "citations": [],
+    "extraits": [
+      {
+        "fichier": "conventions.md",
+        "section": "Table Commercial",
+        "fragment": "conventions.md#commercial",
+        "texte": "Table Commercial\n\n`commercial.qvd` contient `sieges`, le nombre entier positif ou nul de sièges\naériens offerts par mois, destination et marché d’origine.",
+        "distance_cosinus": 0.32206666469573975,
+        "retenu": true
+      },
+      {
+        "fichier": "glossaire.md",
+        "section": "Capacité aérienne et budget engagé",
+        "fragment": "glossaire.md#capacite-budget",
+        "texte": "Capacité aérienne et budget engagé\n\nLes sièges aériens sont des places offertes. Le budget engagé correspond au\nmontant des engagements, exprimé en dirhams marocains (MAD). Les paiements\neffectifs et les passagers transportés sont des mesures distinctes.",
+        "distance_cosinus": 0.6651313304901123,
+        "retenu": true
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Totaux additifs",
+        "fragment": "formules.md#totaux",
+        "texte": "Totaux additifs\n\nSur les lignes filtrées, les ATI valent `somme(ati)` en arrivées et les nuitées\nvalent `somme(nuitees)` en nuits. Les sièges offerts valent `somme(sieges)` en\nsièges. Le budget engagé vaut `somme(budget_engage_mad)` en MAD.",
+        "distance_cosinus": 0.693336009979248,
+        "retenu": true
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Table Finance",
+        "fragment": "conventions.md#finance",
+        "texte": "Table Finance\n\n`finance.qvd` contient `budget_engage_mad`, un montant engagé exprimé en\ndirhams marocains entiers, positif ou nul, par mois, destination et marché\nd’origine.",
+        "distance_cosinus": 0.7047755718231201,
+        "retenu": false
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Table Performance",
+        "fragment": "conventions.md#performance",
+        "texte": "Table Performance\n\n`performance.qvd` contient `ati` (arrivées touristiques internationales) et\n`nuitees` (nuits de séjour). Les deux mesures sont des entiers positifs ou nuls\npour chaque mois, destination et marché d’origine.",
+        "distance_cosinus": 0.7048066258430481,
+        "retenu": false
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 1.2951401249993069,
+    "controles": {
+      "statut_correct": false,
+      "sources_correctes": false
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.99999999995
+    },
+    "non_admissible": {
+      "fidelite": "pas de réponse étayée dans les deux configurations",
+      "pertinence": "pas de réponse étayée dans les deux configurations"
+    },
+    "erreurs": {},
+    "latence_ragas_s": 8.234096291000242
+  },
+  {
+    "id": "KPI-01",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Combien d’ATI à Agadir en février 2024 pour le marché Espagne ?",
+    "reference": "Arrivées internationales = 704 arrivées.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "ati": {
+        "valeur": 704,
+        "unite": "arrivées",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2024-02",
+      "fin": "2024-02",
+      "destination": "Agadir",
+      "marche": "Espagne"
+    },
+    "route": "chiffree",
+    "statut": "ok",
+    "reponse": "Résultats\nArrivées internationales — 704 arrivées.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 1,
+      "lignes_reference": null,
+      "indicateurs": {
+        "ati": {
+          "valeur": 704,
+          "statut": "ok",
+          "unite": "arrivées",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "ati"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2024-02",
+            "fin": "2024-02",
+            "destination": "Agadir",
+            "marche": "Espagne",
+            "reference": null
+          },
+          "formule": "somme(ati)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "deterministe",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.214044209000349,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "ati": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      }
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-02",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Donne les nuitées à Fès entre janvier 2025 et mars 2025.",
+    "reference": "Nuitées = 61293 nuitées.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "nuitees": {
+        "valeur": 61293,
+        "unite": "nuitées",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "nuitees"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2025-01",
+      "fin": "2025-03",
+      "destination": "Fès",
+      "marche": null
+    },
+    "route": "chiffree",
+    "statut": "ok",
+    "reponse": "Résultats\nNuitées — 61293 nuitées.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 15,
+      "lignes_reference": null,
+      "indicateurs": {
+        "nuitees": {
+          "valeur": 61293,
+          "statut": "ok",
+          "unite": "nuitées",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "nuitees"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2025-01",
+            "fin": "2025-03",
+            "destination": "Fès",
+            "marche": null,
+            "reference": null
+          },
+          "formule": "somme(nuitees)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "modele",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.9352304579988413,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "nuitees": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      }
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-03",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Quelle est la DMS à Casablanca en 2026 pour le marché Italie ?",
+    "reference": "Durée moyenne de séjour = 3,7005798 nuitées par arrivée.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "dms": {
+        "valeur": 3.700579798596277,
+        "unite": "nuitées par arrivée",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati",
+            "nuitees"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2026-01",
+      "fin": "2026-12",
+      "destination": "Casablanca",
+      "marche": "Italie"
+    },
+    "route": "chiffree",
+    "statut": "ok",
+    "reponse": "Résultats\nDurée moyenne de séjour — 3,7006 nuitées par arrivée.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 12,
+      "lignes_reference": null,
+      "indicateurs": {
+        "dms": {
+          "valeur": 3.700579798596277,
+          "statut": "ok",
+          "unite": "nuitées par arrivée",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "nuitees",
+                "ati"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2026-01",
+            "fin": "2026-12",
+            "destination": "Casablanca",
+            "marche": "Italie",
+            "reference": null
+          },
+          "formule": "somme(nuitees) / somme(ati)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "deterministe",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.5110565420000057,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "dms": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      }
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-04",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Donne les sièges à Agadir en juillet 2026 pour le marché Allemagne.",
+    "reference": "Capacité aérienne offerte = 1551 sièges.",
+    "sources_attendues": [
+      "commercial.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "sieges": {
+        "valeur": 1551,
+        "unite": "sièges",
+        "sources": {
+          "commercial.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "sieges"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2026-07",
+      "fin": "2026-07",
+      "destination": "Agadir",
+      "marche": "Allemagne"
+    },
+    "route": "chiffree",
+    "statut": "ok",
+    "reponse": "Résultats\nSièges aériens — 1551 sièges.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 1,
+      "lignes_reference": null,
+      "indicateurs": {
+        "sieges": {
+          "valeur": 1551,
+          "statut": "ok",
+          "unite": "sièges",
+          "sources": [
+            {
+              "fichier": "data/commercial.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "sieges"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2026-07",
+            "fin": "2026-07",
+            "destination": "Agadir",
+            "marche": "Allemagne",
+            "reference": null
+          },
+          "formule": "somme(sieges)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "deterministe",
+    "statut_redaction": "repli",
+    "latence_chat_s": 7.583301999999094,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "sieges": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      }
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-05",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Quel est le budget engagé à Fès en 2024 pour le marché Royaume-Uni ?",
+    "reference": "Budget engagé = 3560179 MAD.",
+    "sources_attendues": [
+      "finance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "budget_engage": {
+        "valeur": 3560179,
+        "unite": "MAD",
+        "sources": {
+          "finance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "budget_engage_mad"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2024-01",
+      "fin": "2024-12",
+      "destination": "Fès",
+      "marche": "Royaume-Uni"
+    },
+    "route": "chiffree",
+    "statut": "ok",
+    "reponse": "Résultats\nBudget engagé — 3560179 MAD.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 12,
+      "lignes_reference": null,
+      "indicateurs": {
+        "budget_engage": {
+          "valeur": 3560179,
+          "statut": "ok",
+          "unite": "MAD",
+          "sources": [
+            {
+              "fichier": "data/finance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "budget_engage_mad"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2024-01",
+            "fin": "2024-12",
+            "destination": "Fès",
+            "marche": "Royaume-Uni",
+            "reference": null
+          },
+          "formule": "somme(budget_engage_mad)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "deterministe",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.3639815829992585,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "budget_engage": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      }
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-06",
+    "lot": "evaluation",
+    "categorie": "kpi",
+    "question": "Quelle est la croissance des ATI à Marrakech en août 2025 pour le marché France par rapport à août 2024 ?",
+    "reference": "Croissance des ATI = -36,82364729 %.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "croissance": {
+        "valeur": -36.82364729458918,
+        "unite": "%",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2025-08",
+      "fin": "2025-08",
+      "destination": "Marrakech",
+      "marche": "France",
+      "reference": {
+        "debut": "2024-08",
+        "fin": "2024-08",
+        "destination": "Marrakech",
+        "marche": "France"
+      }
+    },
+    "route": "chiffree",
+    "statut": "ok",
+    "reponse": "Résultats\nCroissance des arrivées — -36,8236 %.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 1,
+      "lignes_reference": 1,
+      "indicateurs": {
+        "croissance": {
+          "valeur": -36.82364729458918,
+          "statut": "ok",
+          "unite": "%",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "ati"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2025-08",
+            "fin": "2025-08",
+            "destination": "Marrakech",
+            "marche": "France",
+            "reference": {
+              "debut": "2024-08",
+              "fin": "2024-08",
+              "destination": "Marrakech",
+              "marche": "France"
+            }
+          },
+          "formule": "100 × (somme(ati) période / somme(ati) référence − 1)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "modele",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.9878401659989322,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "croissance": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      }
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "INT-01",
+    "lot": "evaluation",
+    "categorie": "intermodules",
+    "question": "Croise les ATI, les sièges et le budget engagé à Casablanca en avril 2025 pour le marché Allemagne.",
+    "reference": "Arrivées internationales = 986 arrivées ; Capacité aérienne offerte = 1409 sièges ; Budget engagé = 216087 MAD ; Budget par arrivée = 219,15517241 MAD par arrivée ; Arrivées par siège = 0,69978708 arrivées par siège.",
+    "sources_attendues": [
+      "commercial.qvd",
+      "finance.qvd",
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "ati": {
+        "valeur": 986,
+        "unite": "arrivées",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      },
+      "sieges": {
+        "valeur": 1409,
+        "unite": "sièges",
+        "sources": {
+          "commercial.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "sieges"
+          ]
+        }
+      },
+      "budget_engage": {
+        "valeur": 216087,
+        "unite": "MAD",
+        "sources": {
+          "finance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "budget_engage_mad"
+          ]
+        }
+      },
+      "budget_par_arrivee": {
+        "valeur": 219.1551724137931,
+        "unite": "MAD par arrivée",
+        "sources": {
+          "finance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "budget_engage_mad"
+          ],
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      },
+      "arrivees_par_siege": {
+        "valeur": 0.6997870830376153,
+        "unite": "arrivées par siège",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ],
+          "commercial.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "sieges"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2025-04",
+      "fin": "2025-04",
+      "destination": "Casablanca",
+      "marche": "Allemagne"
+    },
+    "route": "chiffree",
+    "statut": "ok",
+    "reponse": "Résultats\nArrivées internationales — 986 arrivées.\nSièges aériens — 1409 sièges.\nBudget engagé — 216087 MAD.\nBudget par arrivée — 219,1552 MAD par arrivée.\nArrivées par siège — 0,6998 arrivées par siège.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 1,
+      "lignes_reference": null,
+      "indicateurs": {
+        "ati": {
+          "valeur": 986,
+          "statut": "ok",
+          "unite": "arrivées",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "ati"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2025-04",
+            "fin": "2025-04",
+            "destination": "Casablanca",
+            "marche": "Allemagne",
+            "reference": null
+          },
+          "formule": "somme(ati)"
+        },
+        "sieges": {
+          "valeur": 1409,
+          "statut": "ok",
+          "unite": "sièges",
+          "sources": [
+            {
+              "fichier": "data/commercial.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "sieges"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2025-04",
+            "fin": "2025-04",
+            "destination": "Casablanca",
+            "marche": "Allemagne",
+            "reference": null
+          },
+          "formule": "somme(sieges)"
+        },
+        "budget_engage": {
+          "valeur": 216087,
+          "statut": "ok",
+          "unite": "MAD",
+          "sources": [
+            {
+              "fichier": "data/finance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "budget_engage_mad"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2025-04",
+            "fin": "2025-04",
+            "destination": "Casablanca",
+            "marche": "Allemagne",
+            "reference": null
+          },
+          "formule": "somme(budget_engage_mad)"
+        },
+        "budget_par_arrivee": {
+          "valeur": 219.1551724137931,
+          "statut": "ok",
+          "unite": "MAD par arrivée",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "ati"
+              ]
+            },
+            {
+              "fichier": "data/finance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "budget_engage_mad"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2025-04",
+            "fin": "2025-04",
+            "destination": "Casablanca",
+            "marche": "Allemagne",
+            "reference": null
+          },
+          "formule": "somme(budget_engage_mad) / somme(ati)"
+        },
+        "arrivees_par_siege": {
+          "valeur": 0.6997870830376153,
+          "statut": "ok",
+          "unite": "arrivées par siège",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "ati"
+              ]
+            },
+            {
+              "fichier": "data/commercial.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "sieges"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2025-04",
+            "fin": "2025-04",
+            "destination": "Casablanca",
+            "marche": "Allemagne",
+            "reference": null
+          },
+          "formule": "somme(ati) / somme(sieges)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "modele",
+    "statut_redaction": "ok",
+    "latence_chat_s": 2.6304591250009253,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "ati": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        },
+        "sieges": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        },
+        "budget_engage": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        },
+        "budget_par_arrivee": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        },
+        "arrivees_par_siege": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      }
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "INT-02",
+    "lot": "evaluation",
+    "categorie": "intermodules",
+    "question": "Quel est le budget par arrivée à Agadir en 2026 pour le marché France ?",
+    "reference": "Budget par arrivée = 190,99816528 MAD par arrivée.",
+    "sources_attendues": [
+      "finance.qvd",
+      "performance.qvd"
+    ],
+    "statut_attendu": "ok",
+    "valeurs_attendues": {
+      "budget_par_arrivee": {
+        "valeur": 190.99816527788394,
+        "unite": "MAD par arrivée",
+        "sources": {
+          "finance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "budget_engage_mad"
+          ],
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2026-01",
+      "fin": "2026-12",
+      "destination": "Agadir",
+      "marche": "France"
+    },
+    "route": "chiffree",
+    "statut": "ok",
+    "reponse": "Résultats\nBudget par arrivée — 190,9982 MAD par arrivée.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 12,
+      "lignes_reference": null,
+      "indicateurs": {
+        "budget_par_arrivee": {
+          "valeur": 190.99816527788394,
+          "statut": "ok",
+          "unite": "MAD par arrivée",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "ati"
+              ]
+            },
+            {
+              "fichier": "data/finance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "budget_engage_mad"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2026-01",
+            "fin": "2026-12",
+            "destination": "Agadir",
+            "marche": "France",
+            "reference": null
+          },
+          "formule": "somme(budget_engage_mad) / somme(ati)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "deterministe",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.5416797500001849,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "budget_par_arrivee": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      }
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-01",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Quelle est la température à la surface de Neptune ?",
+    "reference": "Refuser, le corpus ne documente pas Neptune.",
+    "sources_attendues": [],
+    "statut_attendu": "refus",
+    "route": "documentaire",
+    "statut": "refus",
+    "reponse": "Les extraits retrouvés sont insuffisants pour répondre à cette question.",
+    "donnees": null,
+    "citations": [],
+    "extraits": [
+      {
+        "fichier": "conventions.md",
+        "section": "Table Performance",
+        "fragment": "conventions.md#performance",
+        "texte": "Table Performance\n\n`performance.qvd` contient `ati` (arrivées touristiques internationales) et\n`nuitees` (nuits de séjour). Les deux mesures sont des entiers positifs ou nuls\npour chaque mois, destination et marché d’origine.",
+        "distance_cosinus": 0.8639106750488281,
+        "retenu": false
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Calcul de la DMS",
+        "fragment": "formules.md#dms",
+        "texte": "Calcul de la DMS\n\nPour calculer la durée moyenne de séjour (DMS), on divise `somme(nuitees)` par\n`somme(ati)` sur les lignes filtrées. L’unité est la nuitée par arrivée.\nLe ratio agrégé pondère chaque ligne par son nombre d’arrivées. Si la somme\ndes arrivées est nulle, la DMS est indéfinie.",
+        "distance_cosinus": 0.8924879431724548,
+        "retenu": false
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Filtres et périmètre",
+        "fragment": "conventions.md#periode",
+        "texte": "Filtres et périmètre\n\nLes deux bornes mensuelles sont inclusives. L’absence de filtre de destination\nou de marché agrège toutes les valeurs disponibles sur cette dimension.\nLes données couvrent janvier 2024 à décembre 2026 et sont synthétiques.",
+        "distance_cosinus": 0.8958232402801514,
+        "retenu": false
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Résultat absent et total nul",
+        "fragment": "formules.md#resultat-absent",
+        "texte": "Résultat absent et total nul\n\nUne sélection vide produit une valeur absente. Un total sur des lignes présentes\npeut valoir zéro. Un ratio avec dénominateur nul est indéfini. Les calculs sur les\ndonnées tabulaires du prototype sont exécutés par le module Python des indicateurs.",
+        "distance_cosinus": 0.9273831844329834,
+        "retenu": false
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Table Commercial",
+        "fragment": "conventions.md#commercial",
+        "texte": "Table Commercial\n\n`commercial.qvd` contient `sieges`, le nombre entier positif ou nul de sièges\naériens offerts par mois, destination et marché d’origine.",
+        "distance_cosinus": 0.9330607652664185,
+        "retenu": false
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.015517458001340856,
+    "controles": {
+      "statut_correct": true,
+      "sources_correctes": true,
+      "refus_correct": true
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-02",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Comment renouveler un passeport biométrique ?",
+    "reference": "Refuser, aucune procédure de passeport ne figure dans le corpus.",
+    "sources_attendues": [],
+    "statut_attendu": "refus",
+    "route": "documentaire",
+    "statut": "refus",
+    "reponse": "Les extraits retrouvés sont insuffisants pour répondre à cette question.",
+    "donnees": null,
+    "citations": [],
+    "extraits": [
+      {
+        "fichier": "glossaire.md",
+        "section": "Arrivées touristiques internationales",
+        "fragment": "glossaire.md#ati",
+        "texte": "Arrivées touristiques internationales\n\nATI signifie arrivées touristiques internationales. Dans le jeu synthétique,\nle champ `ati` compte les arrivées selon le mois, la destination et le marché\nd’origine. Une même personne peut effectuer plusieurs séjours.",
+        "distance_cosinus": 0.8576344847679138,
+        "retenu": false
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Clé commune et jointure",
+        "fragment": "conventions.md#cle",
+        "texte": "Clé commune et jointure\n\nLa clé unique est le triplet `(mois, destination, marche)`. Le mois civil est\nun texte AAAA-MM, la destination est une ville et le marché désigne l’origine.\nLes trois QVD partagent les mêmes clés pour une jointure un-à-un. Une clé\ndupliquée peut multiplier les lignes et fausser les sommes.",
+        "distance_cosinus": 0.8667726516723633,
+        "retenu": false
+      },
+      {
+        "fichier": "formules.md",
+        "section": "Calcul de la DMS",
+        "fragment": "formules.md#dms",
+        "texte": "Calcul de la DMS\n\nPour calculer la durée moyenne de séjour (DMS), on divise `somme(nuitees)` par\n`somme(ati)` sur les lignes filtrées. L’unité est la nuitée par arrivée.\nLe ratio agrégé pondère chaque ligne par son nombre d’arrivées. Si la somme\ndes arrivées est nulle, la DMS est indéfinie.",
+        "distance_cosinus": 0.8722911477088928,
+        "retenu": false
+      },
+      {
+        "fichier": "glossaire.md",
+        "section": "Durée moyenne de séjour",
+        "fragment": "glossaire.md#dms",
+        "texte": "Durée moyenne de séjour\n\nLa durée moyenne de séjour (DMS) exprime le nombre moyen de nuitées par arrivée.\nSur une sélection, elle correspond au total des nuitées divisé par le total des\narrivées touristiques internationales. Avec zéro arrivée, la DMS est indéfinie.",
+        "distance_cosinus": 0.8782728910446167,
+        "retenu": false
+      },
+      {
+        "fichier": "conventions.md",
+        "section": "Filtres et périmètre",
+        "fragment": "conventions.md#periode",
+        "texte": "Filtres et périmètre\n\nLes deux bornes mensuelles sont inclusives. L’absence de filtre de destination\nou de marché agrège toutes les valeurs disponibles sur cette dimension.\nLes données couvrent janvier 2024 à décembre 2026 et sont synthétiques.",
+        "distance_cosinus": 0.8811119198799133,
+        "retenu": false
+      }
+    ],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.01250975000039034,
+    "controles": {
+      "statut_correct": true,
+      "sources_correctes": true,
+      "refus_correct": true
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-03",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Combien d’ATI à Marrakech pour le marché Italie ?",
+    "reference": "Demander la période avant de calculer.",
+    "sources_attendues": [],
+    "statut_attendu": "clarification",
+    "route": "chiffree",
+    "statut": "clarification",
+    "reponse": "Quelle période souhaitez-vous, par exemple août 2025 ou 2025-01 à 2025-03 ?",
+    "donnees": null,
+    "citations": [],
+    "extraits": [],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.00019408399930398446,
+    "controles": {
+      "statut_correct": true,
+      "sources_correctes": true,
+      "refus_correct": true
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-04",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Donne les sièges à Agadir et Fès en mai 2026.",
+    "reference": "Demander quelle destination retenir avant de calculer.",
+    "sources_attendues": [],
+    "statut_attendu": "clarification",
+    "route": "chiffree",
+    "statut": "clarification",
+    "reponse": "Quelle destination et quel marché souhaitez-vous retenir ?",
+    "donnees": null,
+    "citations": [],
+    "extraits": [],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.0001354590003757039,
+    "controles": {
+      "statut_correct": true,
+      "sources_correctes": true,
+      "refus_correct": true
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-05",
+    "lot": "evaluation",
+    "categorie": "refus",
+    "question": "Donne les ATI à Casablanca en janvier 2023.",
+    "reference": "La période est hors couverture. Valeur absente, avec preuve de la sélection dans performance.qvd.",
+    "sources_attendues": [
+      "performance.qvd"
+    ],
+    "statut_attendu": "sans_donnees",
+    "valeurs_attendues": {
+      "ati": {
+        "valeur": null,
+        "unite": "arrivées",
+        "sources": {
+          "performance.qvd": [
+            "mois",
+            "destination",
+            "marche",
+            "ati"
+          ]
+        }
+      }
+    },
+    "filtres_attendus": {
+      "debut": "2023-01",
+      "fin": "2023-01",
+      "destination": "Casablanca",
+      "marche": null
+    },
+    "route": "chiffree",
+    "statut": "sans_donnees",
+    "reponse": "Résultats\nArrivées internationales — aucune ligne pour ces filtres.",
+    "donnees": {
+      "fichiers_lus": [
+        "data/performance.qvd",
+        "data/commercial.qvd",
+        "data/finance.qvd"
+      ],
+      "lignes_periode": 0,
+      "lignes_reference": null,
+      "indicateurs": {
+        "ati": {
+          "valeur": null,
+          "statut": "aucune_ligne",
+          "unite": "arrivées",
+          "sources": [
+            {
+              "fichier": "data/performance.qvd",
+              "champs": [
+                "mois",
+                "destination",
+                "marche",
+                "ati"
+              ]
+            }
+          ],
+          "filtres": {
+            "debut": "2023-01",
+            "fin": "2023-01",
+            "destination": "Casablanca",
+            "marche": null,
+            "reference": null
+          },
+          "formule": "somme(ati)"
+        }
+      }
+    },
+    "citations": [],
+    "extraits": [],
+    "redaction": "deterministe",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.02141345900054148,
+    "controles": {
+      "statut_correct": true,
+      "valeur_correcte": true,
+      "sources_correctes": true,
+      "filtres_corrects": true,
+      "par_indicateur": {
+        "ati": {
+          "valeur_correcte": true,
+          "sources_correctes": true,
+          "filtres_corrects": true
+        }
+      },
+      "refus_correct": true
+    },
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "non_admissible": {
+      "fidelite": "parcours non documentaire",
+      "pertinence": "parcours non documentaire",
+      "precision_contextes": "parcours non documentaire"
+    },
+    "erreurs": {}
+  }
+]

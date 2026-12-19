@@ -1,0 +1,33 @@
+https://github.com/sally-hj/onmtIA-touriste/actions/runs/49042449338
+Branche main · extraits GitHub Actions, heures UTC
+Job 150851829629 · qualité
+2026-12-12T23:51:39.1202003Z 9481ef1d072b298aa2d0f33d9dd1d2e5b93f6030
+2026-12-12T23:52:14.3988806Z TOTAL                    917     76    92%
+2026-12-12T23:52:14.3989377Z 87 passed in 5.11s
+2026-12-12T23:52:25.7195900Z All files |   98.17 |    80.53 |     100 |   98.17 |                   
+2026-12-12T23:54:21.3973389Z 23:54:21.396 INFO  QUALITY GATE STATUS: PASSED - View details on https://sonarcloud.io/dashboard?id=sally-hj_onmtIA-touriste&branch=main
+Job 150852666867 · déploiement
+2026-12-12T23:54:31.5418815Z 9481ef1d072b298aa2d0f33d9dd1d2e5b93f6030
+2026-12-12T23:54:42.1904597Z Registre Basic et environnement cae-onmt-ai-wp vérifiés dans rg-onmt-ai (WorkloadProfiles, Consumption seul).
+Tests sur le runner avant publication
+2026-12-12T23:57:57.9277529Z GET /health 200
+2026-12-12T23:57:57.9286030Z GET / sans identifiants 401
+2026-12-12T23:57:57.9311603Z GET / avec identifiants 200
+2026-12-12T23:58:19.8737496Z POST /chat documentaire 200 · formules.md#croissance
+2026-12-12T23:58:20.0292882Z POST /chat chiffré 200 · Agadir, 2025-07, tous marchés · 7065 arrivées · performance.qvd/ati
+2026-12-12T23:58:20.0293321Z POST /rapport.pdf 200 · Marrakech, France, août 2025 · 40412 octets
+2026-12-12T23:58:22.3082981Z Login Succeeded
+2026-12-12T23:58:33.1001114Z onmt-ia-touriste validé à sha256:e327e074cdb1f8ea2d2fce005b08371022d71e1c8d1225b50d14c4970b61ba9c
+2026-12-13T00:01:12.0068810Z onmt-ollama validé à sha256:05dabfa4ee75030e1651b7d5104902f78f6358303671d154f6743cdbe06daa43
+Tests HTTPS sur la révision Azure
+2026-12-13T00:02:18.9821468Z GET /health 200
+2026-12-13T00:02:19.3889142Z GET / sans identifiants 401
+2026-12-13T00:02:19.7995899Z GET / avec identifiants 200
+2026-12-13T00:03:03.7615907Z POST /chat documentaire 200 · formules.md#croissance
+2026-12-13T00:03:04.9333374Z POST /chat chiffré 200 · Agadir, 2025-07, tous marchés · 7065 arrivées · performance.qvd/ati
+2026-12-13T00:03:04.9333766Z POST /rapport.pdf 200 · Marrakech, France, août 2025 · 40412 octets
+
+Contrôle complémentaire en lecture par Azure Resource Manager le 13 décembre 2026
+latestReadyRevisionName = ca-onmt-ai--s9481ef1d-29-1
+URL = https://ca-onmt-ai.salmonrock-aeb5bbd5.francecentral.azurecontainerapps.io/
+Profil Consumption · min 0 · max 1 · les deux digests concordent avec les lignes ci-dessus.
