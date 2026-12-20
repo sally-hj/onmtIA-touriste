@@ -9,26 +9,41 @@ from starlette.testclient import TestClient
 
 from app.main import app, get_model_factory, get_retriever
 
-CROSS = "Croise les ATI, les sièges et le budget engagé à Marrakech en août 2025 pour le marché France."
+CROSS = (
+    "Croise les ATI, les sièges et le budget engagé à Marrakech en août 2025 pour le marché France."
+)
 DOC = "Comment calcule-t-on la durée moyenne de séjour (DMS) ?"
 EXCERPT = {
-    "fichier": "formules.md", "section": "DMS", "fragment": "formules.md#dms",
+    "fichier": "formules.md",
+    "section": "DMS",
+    "fragment": "formules.md#dms",
     "texte": "DMS\n\nLa DMS divise la somme des nuitées par la somme des arrivées.",
-    "distance_cosinus": 0.2, "retenu": True,
+    "distance_cosinus": 0.2,
+    "retenu": True,
 }
 
 
 def draft(messages):
     payload = json.loads(messages[1][1])
     if "extraits" in payload:
-        return SimpleNamespace(content=json.dumps({
-            "reponse": EXCERPT["texte"].split("\n\n")[1], "fragments": [EXCERPT["fragment"]],
-        }))
+        return SimpleNamespace(
+            content=json.dumps(
+                {
+                    "reponse": EXCERPT["texte"].split("\n\n")[1],
+                    "fragments": [EXCERPT["fragment"]],
+                }
+            )
+        )
     order = list(reversed(payload["phrases"]))
-    return SimpleNamespace(content=json.dumps({
-        "titre": payload["titre"], "ordre": order,
-        "lignes": [payload["phrases"][key] for key in order],
-    }))
+    return SimpleNamespace(
+        content=json.dumps(
+            {
+                "titre": payload["titre"],
+                "ordre": order,
+                "lignes": [payload["phrases"][key] for key in order],
+            }
+        )
+    )
 
 
 @pytest.fixture
@@ -59,7 +74,9 @@ def test_documentary_with_citation(api, question):
     assert result["route"] == "documentaire"
     assert result["statut"] == "ok"
     assert result["redaction"] == "modele"
-    assert result["citations"] == [{"fichier": "formules.md", "section": "DMS", "fragment": "formules.md#dms"}]
+    assert result["citations"] == [
+        {"fichier": "formules.md", "section": "DMS", "fragment": "formules.md#dms"}
+    ]
     assert result["donnees"] is None
     retriever.assert_called_once_with(question)
     model.invoke.assert_called_once()
@@ -76,9 +93,14 @@ def test_documentary_refusal_when_no_proof(api):
 def test_documentary_replaces_number_written_in_letters(api):
     client, model, _ = api
     model.invoke.side_effect = None
-    model.invoke.return_value = SimpleNamespace(content=json.dumps({
-        "reponse": "La DMS est de vingt nuitées.", "fragments": [EXCERPT["fragment"]],
-    }))
+    model.invoke.return_value = SimpleNamespace(
+        content=json.dumps(
+            {
+                "reponse": "La DMS est de vingt nuitées.",
+                "fragments": [EXCERPT["fragment"]],
+            }
+        )
+    )
     result = client.post("/chat", json={"question": DOC}).json()
     assert result["statut_redaction"] == "repli"
     assert result["reponse"] == EXCERPT["texte"].split("\n\n")[1]
@@ -94,37 +116,54 @@ def test_intermodules_and_summary_with_real_qvds(api):
     assert result["redaction"] == "modele"
     assert result["reponse"].startswith("Note de synthèse")
     indicators = result["donnees"]["indicateurs"]
-    assert [indicators[key]["valeur"] for key in ("ati", "sieges", "budget_engage")] == [1261, 3003, 340416]
+    assert [indicators[key]["valeur"] for key in ("ati", "sieges", "budget_engage")] == [
+        1261,
+        3003,
+        340416,
+    ]
     evidence = indicators["budget_par_arrivee"]
     assert evidence["valeur"] == pytest.approx(340416 / 1261)
     assert evidence["formule"] == "somme(budget_engage_mad) / somme(ati)"
     assert evidence["filtres"]["marche"] == "France"
-    assert {"performance.qvd", "finance.qvd"} == {source["fichier"].split("/")[-1] for source in evidence["sources"]}
+    assert {"performance.qvd", "finance.qvd"} == {
+        source["fichier"].split("/")[-1] for source in evidence["sources"]
+    }
     retriever.assert_not_called()
 
 
 def test_numeric_invention_is_replaced(api):
     client, model, _ = api
     model.invoke.side_effect = None
-    model.invoke.return_value = SimpleNamespace(content=json.dumps({
-        "titre": "resultats", "ordre": ["ati"], "lignes": ["Il y a un million d’arrivées."],
-    }))
-    result = client.post("/chat", json={"question": "Combien d’ATI à Marrakech en août 2025 pour la France ?"}).json()
+    model.invoke.return_value = SimpleNamespace(
+        content=json.dumps(
+            {
+                "titre": "resultats",
+                "ordre": ["ati"],
+                "lignes": ["Il y a un million d’arrivées."],
+            }
+        )
+    )
+    result = client.post(
+        "/chat", json={"question": "Combien d’ATI à Marrakech en août 2025 pour la France ?"}
+    ).json()
     assert result["statut_redaction"] == "repli"
     assert result["reponse"] == "Résultats\nArrivées internationales — 1261 arrivées."
 
 
-@pytest.mark.parametrize("question", [
-    "Combien d’arrivées à Marrakech ?",
-    "Quel est le budget engagé à Rabat en 2025 ?",
-    "Donne les sièges en 2025 pour le marché Canada.",
-    "Donne les ATI à Fès et Marrakech en janvier 2025.",
-    "Croissance des ATI en 2025 à Fès.",
-    "Donne les ATI en 2025-15 à Fès.",
-    "Donne les ATI en janvier 2025 et mars 2025 à Fès.",
-    "Combien d’ATI et de nuitées à Fès en janvier 2025 ?",
-    "Donne les ATI à Fès hors France en 2025.",
-])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Combien d’arrivées à Marrakech ?",
+        "Quel est le budget engagé à Rabat en 2025 ?",
+        "Donne les sièges en 2025 pour le marché Canada.",
+        "Donne les ATI à Fès et Marrakech en janvier 2025.",
+        "Croissance des ATI en 2025 à Fès.",
+        "Donne les ATI en 2025-15 à Fès.",
+        "Donne les ATI en janvier 2025 et mars 2025 à Fès.",
+        "Combien d’ATI et de nuitées à Fès en janvier 2025 ?",
+        "Donne les ATI à Fès hors France en 2025.",
+    ],
+)
 def test_ambiguous_numeric_question_does_not_guess(api, question):
     client, model, retriever = api
     result = client.post("/chat", json={"question": question}).json()
@@ -134,27 +173,39 @@ def test_ambiguous_numeric_question_does_not_guess(api, question):
     retriever.assert_not_called()
 
 
-@pytest.mark.parametrize("extras", [
-    {"indicateur": "inconnu"}, {"destination": "Rabat"}, {"marche": "Canada"},
-    {"periode": {"debut": "2025-02", "fin": "2025-01"}},
-    {"periode": {"debut": "2025-00", "fin": "2025-01"}},
-    {"reference": {"debut": "2024-01", "fin": "2024-01"}},
-    {"indicateur": "croissance"},
-])
+@pytest.mark.parametrize(
+    "extras",
+    [
+        {"indicateur": "inconnu"},
+        {"destination": "Rabat"},
+        {"marche": "Canada"},
+        {"periode": {"debut": "2025-02", "fin": "2025-01"}},
+        {"periode": {"debut": "2025-00", "fin": "2025-01"}},
+        {"reference": {"debut": "2024-01", "fin": "2024-01"}},
+        {"indicateur": "croissance"},
+    ],
+)
 def test_invalid_structured_filters(api, extras):
     client, model, _ = api
     filters = {"indicateur": "ati", "periode": {"debut": "2025-01", "fin": "2025-01"}} | extras
-    assert client.post("/chat", json={"question": "Explique", "filtres": filters}).status_code == 422
+    assert (
+        client.post("/chat", json={"question": "Explique", "filtres": filters}).status_code == 422
+    )
     model.invoke.assert_not_called()
 
 
 def test_outside_data_returns_absence(api):
     client, model, _ = api
-    result = client.post("/chat", json={
-        "question": "Totaux", "filtres": {
-            "indicateur": "ati", "periode": {"debut": "2023-01", "fin": "2023-01"},
+    result = client.post(
+        "/chat",
+        json={
+            "question": "Totaux",
+            "filtres": {
+                "indicateur": "ati",
+                "periode": {"debut": "2023-01", "fin": "2023-01"},
+            },
         },
-    }).json()
+    ).json()
     assert result["statut"] == "sans_donnees"
     assert result["donnees"]["indicateurs"]["ati"]["valeur"] is None
     model.invoke.assert_not_called()
@@ -194,9 +245,12 @@ def test_unavailable_sources(api, monkeypatch):
 
 def test_growth_has_reference_and_darija_question_is_supported(api):
     client, _, _ = api
-    growth = client.post("/chat", json={
-        "question": "Quelle est la croissance des ATI à Marrakech en août 2025 pour le marché France par rapport à août 2024 ?",
-    }).json()
+    growth = client.post(
+        "/chat",
+        json={
+            "question": "Quelle est la croissance des ATI à Marrakech en août 2025 pour le marché France par rapport à août 2024 ?",
+        },
+    ).json()
     evidence = growth["donnees"]["indicateurs"]["croissance"]
     assert evidence["filtres"]["reference"]["debut"] == "2024-08"
     assert evidence["valeur"] == pytest.approx(-36.82364729458918)
@@ -226,7 +280,10 @@ def test_growth_uses_same_qvd_proof_for_full_name_and_ati(api, mode):
     assert all(item == proof for item in checked)
     assert proof["valeur"] == pytest.approx(5.968649517684887)
     assert proof["filtres"] == {
-        "debut": "2025-01", "fin": "2025-01", "destination": "Fès", "marche": None,
+        "debut": "2025-01",
+        "fin": "2025-01",
+        "destination": "Fès",
+        "marche": None,
         "reference": {"debut": "2024-01", "fin": "2024-01", "destination": "Fès", "marche": None},
     }
     assert len(proof["sources"]) == 1
@@ -248,16 +305,24 @@ def test_growth_formula_stays_documentary(api, mode):
 @pytest.mark.parametrize("lang", ["fr", "en"])
 def test_english_tourist_arrivals_from_documentary_screen(api, lang):
     client, model, retriever = api
-    result = client.post("/chat", json={
-        "question": "How many international tourist arrivals were recorded in Agadir in July 2025?",
-        "parcours": "documentaire", "langue": lang,
-    }).json()
+    result = client.post(
+        "/chat",
+        json={
+            "question": "How many international tourist arrivals were recorded in Agadir in July 2025?",
+            "parcours": "documentaire",
+            "langue": lang,
+        },
+    ).json()
     assert (result["route"], result["statut"], result["langue"]) == ("chiffree", "ok", "en")
     assert "International arrivals" in result["reponse"]
     indicator = result["donnees"]["indicateurs"]["ati"]
     assert indicator["valeur"] == 7065
     assert indicator["filtres"] == {
-        "debut": "2025-07", "fin": "2025-07", "destination": "Agadir", "marche": None, "reference": None,
+        "debut": "2025-07",
+        "fin": "2025-07",
+        "destination": "Agadir",
+        "marche": None,
+        "reference": None,
     }
     assert len(indicator["sources"]) == 1
     assert indicator["sources"][0]["fichier"].endswith("/performance.qvd")
@@ -268,15 +333,23 @@ def test_english_tourist_arrivals_from_documentary_screen(api, lang):
 
 def test_documentary_screen_distinguishes_missing_period_from_no_data(api):
     client, model, retriever = api
-    clarify = client.post("/chat", json={
-        "question": "Combien de nuitées à Agadir ?", "parcours": "documentaire",
-    }).json()
+    clarify = client.post(
+        "/chat",
+        json={
+            "question": "Combien de nuitées à Agadir ?",
+            "parcours": "documentaire",
+        },
+    ).json()
     assert (clarify["route"], clarify["statut"]) == ("chiffree", "clarification")
     assert clarify["reponse"].count("Quelle période") == 1
     assert clarify["donnees"] is None
-    absent = client.post("/chat", json={
-        "question": "Combien d’ATI à Agadir en janvier 2027 ?", "parcours": "documentaire",
-    }).json()
+    absent = client.post(
+        "/chat",
+        json={
+            "question": "Combien d’ATI à Agadir en janvier 2027 ?",
+            "parcours": "documentaire",
+        },
+    ).json()
     assert (absent["route"], absent["statut"]) == ("chiffree", "sans_donnees")
     assert absent["donnees"]["indicateurs"]["ati"]["statut"] == "aucune_ligne"
     assert absent["donnees"]["indicateurs"]["ati"]["valeur"] is None
@@ -302,12 +375,15 @@ def test_spanish_questions_use_qvd_from_both_screens(api, path, ui):
         assert (data["route"], data["statut"], data["langue"]) == ("chiffree", "ok", "es")
         ati = data["donnees"]["indicateurs"]["ati"]
         assert ati["sources"][0]["fichier"].endswith("performance.qvd")
-        chart, = data["graphiques"]
+        (chart,) = data["graphiques"]
         assert chart["indicateur"] == "ati"
         if question == SPANISH_YEAR:
             assert ati["filtres"] == {
-                "debut": "2025-01", "fin": "2025-12", "destination": "Marrakech",
-                "marche": "France", "reference": None,
+                "debut": "2025-01",
+                "fin": "2025-12",
+                "destination": "Marrakech",
+                "marche": "France",
+                "reference": None,
             }
             assert chart["axe"] == "mois" and len(chart["points"]) == 12
             assert sum(v for _, v in chart["points"]) == ati["valeur"] == 17423
@@ -315,7 +391,9 @@ def test_spanish_questions_use_qvd_from_both_screens(api, path, ui):
             assert ati["filtres"]["destination"] == "Fès" and ati["filtres"]["marche"] is None
             assert chart["axe"] == "periode"
             assert chart["points"] == [["2025-01", 5273], ["2024-01", 4976]]
-            assert data["comparaison"]["ecarts"]["ati"]["pourcentage"] == pytest.approx(100 * 297 / 4976)
+            assert data["comparaison"]["ecarts"]["ati"]["pourcentage"] == pytest.approx(
+                100 * 297 / 4976
+            )
     model.invoke.assert_not_called()
     retriever.assert_not_called()
 
@@ -328,14 +406,20 @@ def test_pasted_spanish_text_preserves_compound_terms(api, space):
     assert result["donnees"]["indicateurs"]["ati"]["valeur"] == 17423
 
 
-@pytest.mark.parametrize("lang,question", [
-    ("es", "Compara ATI en Fez en 2025-01 con 2024-01."),
-    ("en", "Compare international tourist arrivals (ATI) in Fez in January 2025 with January 2024."),
-    ("en", "Compare arrivals in Fez in January 2025 to January 2024."),
-    ("ar", "قارن عدد الوافدين الدوليين في فاس في يناير ٢٠٢٥ مع يناير ٢٠٢٤."),
-    ("ary", "قارن ليا عدد الوافدين ففاس ف يناير 2025 مع يناير 2024."),
-    ("tr", "Fes için uluslararası varışları karşılaştır: Ocak 2025 ile Ocak 2024."),
-])
+@pytest.mark.parametrize(
+    "lang,question",
+    [
+        ("es", "Compara ATI en Fez en 2025-01 con 2024-01."),
+        (
+            "en",
+            "Compare international tourist arrivals (ATI) in Fez in January 2025 with January 2024.",
+        ),
+        ("en", "Compare arrivals in Fez in January 2025 to January 2024."),
+        ("ar", "قارن عدد الوافدين الدوليين في فاس في يناير ٢٠٢٥ مع يناير ٢٠٢٤."),
+        ("ary", "قارن ليا عدد الوافدين ففاس ف يناير 2025 مع يناير 2024."),
+        ("tr", "Fes için uluslararası varışları karşılaştır: Ocak 2025 ile Ocak 2024."),
+    ],
+)
 def test_comparison_links_across_languages(api, lang, question):
     client, _, _ = api
     result = client.post("/chat", json={"question": question, "parcours": "analyse"}).json()
@@ -343,14 +427,17 @@ def test_comparison_links_across_languages(api, lang, question):
     assert result["graphiques"][0]["points"] == [["2025-01", 5273], ["2024-01", 4976]]
 
 
-@pytest.mark.parametrize("question", [
-    "Compara las llegadas en Fez en enero de 2025.",
-    "Compara las llegadas en Fez en enero de 2025 con Agadir.",
-    "Compara las llegadas en Fez en enero de 2025 con enero de 2024 en Agadir.",
-    "Compara las llegadas en Fez en enero de 2025 con enero de 2024 con enero de 2023.",
-    "Compara las llegadas en Fez en enero de 2025 con 2024-13.",
-    "Compara las llegadas en Rabat en enero de 2025 con enero de 2024.",
-])
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Compara las llegadas en Fez en enero de 2025.",
+        "Compara las llegadas en Fez en enero de 2025 con Agadir.",
+        "Compara las llegadas en Fez en enero de 2025 con enero de 2024 en Agadir.",
+        "Compara las llegadas en Fez en enero de 2025 con enero de 2024 con enero de 2023.",
+        "Compara las llegadas en Fez en enero de 2025 con 2024-13.",
+        "Compara las llegadas en Rabat en enero de 2025 con enero de 2024.",
+    ],
+)
 def test_invalid_reference_or_scope_never_produces_a_comparison(api, question):
     client, model, retriever = api
     result = client.post("/chat", json={"question": question, "parcours": "documentaire"}).json()

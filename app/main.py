@@ -1,12 +1,14 @@
+from collections.abc import Callable
 from os import environ
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.chat import ChatRequest, ChatResponse, chat, documentary_search, ollama_model
 from app.charts import presentation_charts
+from app.chat import ChatRequest, ChatResponse, chat, documentary_search, ollama_model
 from app.demo import install_demo_guard
 from app.localisation import TEXT
 from app.report import render_pdf
@@ -40,8 +42,8 @@ def get_retriever():
 def post_chat(
     request: ChatRequest,
     response: Response,
-    model_factory=Depends(get_model_factory),
-    retrieve=Depends(get_retriever),
+    model_factory: Annotated[Callable | None, Depends(get_model_factory)],
+    retrieve: Annotated[Callable, Depends(get_retriever)],
 ) -> ChatResponse:
     result = chat(request, model_factory, retrieve)
     if result.statut == "delai_fournisseur":
@@ -53,9 +55,13 @@ def post_chat(
     return result
 
 
-@app.post("/rapport.pdf", response_class=Response, responses={
-    200: {"content": {"application/pdf": {}}, "description": "Rapport de synthèse"},
-})
+@app.post(
+    "/rapport.pdf",
+    response_class=Response,
+    responses={
+        200: {"content": {"application/pdf": {}}, "description": "Rapport de synthèse"},
+    },
+)
 def download_report(request: ChatRequest) -> Response:
     request = request.model_copy(update={"format": "note", "parcours": "rapport"})
     result = chat(request, model_factory=None)
@@ -64,6 +70,7 @@ def download_report(request: ChatRequest) -> Response:
         status = 503 if result.statut == "sources_indisponibles" else 422
         raise HTTPException(status, labels.get(result.statut, result.reponse))
     return Response(
-        content=render_pdf(result), media_type="application/pdf",
+        content=render_pdf(result),
+        media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="rapport-onmt-{result.langue}.pdf"'},
     )

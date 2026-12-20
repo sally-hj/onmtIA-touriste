@@ -2,8 +2,8 @@ import json
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from langchain_core.embeddings import Embeddings
 import pytest
+from langchain_core.embeddings import Embeddings
 
 from app import chat, rag
 from app.rag import REFUSAL, answer, index_corpus, open_index, read_corpus, search
@@ -16,8 +16,13 @@ def test_local_ollama_defaults(monkeypatch):
     monkeypatch.setattr(rag, "ChatOllama", model)
     assert rag.configured_chat(num_predict=8) is model.return_value
     model.assert_called_once_with(
-        model="qwen2.5:3b", temperature=0, seed=42, num_predict=8, format=None,
-        base_url=None, client_kwargs={"timeout": 25.0},
+        model="qwen2.5:3b",
+        temperature=0,
+        seed=42,
+        num_predict=8,
+        format=None,
+        base_url=None,
+        client_kwargs={"timeout": 25.0},
     )
 
 
@@ -46,12 +51,19 @@ def test_chat_and_search_share_ollama_configuration(monkeypatch):
     assert chat.ollama_model(rag.ModelAnswer) is model.return_value
     options = {"timeout": 25.0, "headers": {"Authorization": "Bearer token-test"}}
     embeddings.assert_called_once_with(
-        model="embeddinggemma:300m", base_url=url, client_kwargs=options,
+        model="embeddinggemma:300m",
+        base_url=url,
+        client_kwargs=options,
     )
     open_store.assert_called_once_with(rag.INDEX_DIR, embeddings.return_value)
     model.assert_called_once_with(
-        model="qwen2.5:3b", temperature=0, seed=42, num_predict=400,
-        format=rag.ModelAnswer.model_json_schema(), base_url=url, client_kwargs=options,
+        model="qwen2.5:3b",
+        temperature=0,
+        seed=42,
+        num_predict=400,
+        format=rag.ModelAnswer.model_json_schema(),
+        base_url=url,
+        client_kwargs=options,
     )
 
 
@@ -85,9 +97,12 @@ def test_cli_answer_uses_configured_clients(tmp_path, corpus, monkeypatch, capsy
     index_corpus(path, corpus, FixedEmbeddings())
     monkeypatch.setattr(rag, "SearchEmbeddings", Mock(return_value=FixedEmbeddings()))
     model = Mock()
-    model.return_value.invoke.return_value.content = json.dumps({
-        "reponse": "Diviser les totaux.", "fragments": ["formules.md#dms"],
-    })
+    model.return_value.invoke.return_value.content = json.dumps(
+        {
+            "reponse": "Diviser les totaux.",
+            "fragments": ["formules.md#dms"],
+        }
+    )
     monkeypatch.setattr(rag, "ChatOllama", model)
     monkeypatch.setattr("sys.argv", ["rag", "--index-dir", str(path), "repondre", "dms"])
     rag.main()
@@ -105,9 +120,12 @@ def test_top_k_and_persistence(tmp_path, corpus):
     hits = search(reopened, "dms", top_k=2)
     assert len(hits) == 2
     assert hits[0] == {
-        "fragment": "formules.md#dms", "fichier": "formules.md", "section": "Durée",
+        "fragment": "formules.md#dms",
+        "fichier": "formules.md",
+        "section": "Durée",
         "texte": "Durée\n\nTotal des nuitées / total des arrivées.",
-        "distance_cosinus": 0.0, "retenu": True,
+        "distance_cosinus": 0.0,
+        "retenu": True,
     }
     assert hits[1]["distance_cosinus"] == pytest.approx(1)
     assert hits[1]["retenu"] is False
@@ -119,16 +137,26 @@ def test_reindex_updates_content_and_removes_stale_fragments(tmp_path, corpus):
     index_corpus(path, corpus, FixedEmbeddings())
     (corpus / "commercial.md").unlink()
     formules = corpus / "formules.md"
-    formules.write_text(formules.read_text(encoding="utf-8").replace("Total en MAD.", "Somme en MAD."),
-                        encoding="utf-8")
-    assert index_corpus(path, corpus, FixedEmbeddings()) == ["formules.md#budget", "formules.md#dms"]
-    assert "Somme en MAD." in search(open_index(path, FixedEmbeddings()), "budget", top_k=1)[0]["texte"]
+    formules.write_text(
+        formules.read_text(encoding="utf-8").replace("Total en MAD.", "Somme en MAD."),
+        encoding="utf-8",
+    )
+    assert index_corpus(path, corpus, FixedEmbeddings()) == [
+        "formules.md#budget",
+        "formules.md#dms",
+    ]
+    assert (
+        "Somme en MAD."
+        in search(open_index(path, FixedEmbeddings()), "budget", top_k=1)[0]["texte"]
+    )
 
 
 def test_duplicate_fragment_is_rejected(corpus):
     path = corpus / "formules.md"
-    path.write_text(path.read_text(encoding="utf-8").replace("fragment: budget", "fragment: dms"),
-                    encoding="utf-8")
+    path.write_text(
+        path.read_text(encoding="utf-8").replace("fragment: budget", "fragment: dms"),
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError, match="Fragment vide ou répété"):
         read_corpus(corpus)
 
@@ -136,10 +164,20 @@ def test_duplicate_fragment_is_rejected(corpus):
 @pytest.fixture
 def excerpts():
     return [
-        {"fragment": "formules.md#dms", "fichier": "formules.md", "section": "Durée",
-         "texte": "Somme des nuitées / somme des arrivées.", "retenu": True},
-        {"fragment": "commercial.md#sieges", "fichier": "commercial.md", "section": "Sièges",
-         "texte": "Places offertes.", "retenu": False},
+        {
+            "fragment": "formules.md#dms",
+            "fichier": "formules.md",
+            "section": "Durée",
+            "texte": "Somme des nuitées / somme des arrivées.",
+            "retenu": True,
+        },
+        {
+            "fragment": "commercial.md#sieges",
+            "fichier": "commercial.md",
+            "section": "Sièges",
+            "texte": "Places offertes.",
+            "retenu": False,
+        },
     ]
 
 
@@ -154,15 +192,20 @@ def test_answer_uses_only_retained_excerpts_and_resolves_citations(excerpts):
         {"fragment": "formules.md#dms", "fichier": "formules.md", "section": "Durée"}
     ]
     user_message = model.invoke.call_args.args[0][1][1]
-    assert [entry["fragment"] for entry in json.loads(user_message)["extraits"]] == ["formules.md#dms"]
+    assert [entry["fragment"] for entry in json.loads(user_message)["extraits"]] == [
+        "formules.md#dms"
+    ]
 
 
-@pytest.mark.parametrize("content", [
-    '{"reponse":"Réponse inventée.", "fragments":["hors-corpus.md#x"]}',
-    '{"reponse":"Réponse hors seuil.", "fragments":["commercial.md#sieges"]}',
-    '{"reponse":"", "fragments":[]}',
-    'format invalide',
-])
+@pytest.mark.parametrize(
+    "content",
+    [
+        '{"reponse":"Réponse inventée.", "fragments":["hors-corpus.md#x"]}',
+        '{"reponse":"Réponse hors seuil.", "fragments":["commercial.md#sieges"]}',
+        '{"reponse":"", "fragments":[]}',
+        "format invalide",
+    ],
+)
 def test_unverifiable_answer_is_refused(excerpts, content):
     model = Mock()
     model.invoke.return_value = SimpleNamespace(content=content)

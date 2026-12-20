@@ -3,15 +3,22 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.charts import chart_series, period_label
 from app.chat import ChatRequest, chat
 from app.localisation import RTL, TEXT
 from app.main import app
-from app.charts import chart_series, period_label
 from app.report import Report
 
 
-def response(lang="fr", metric="croise", start="2025-08", end=None, reference=None,
-             destination="Marrakech", market="France"):
+def response(
+    lang="fr",
+    metric="croise",
+    start="2025-08",
+    end=None,
+    reference=None,
+    destination="Marrakech",
+    market="France",
+):
     selection = {
         "indicateur": metric,
         "destination": destination,
@@ -22,8 +29,13 @@ def response(lang="fr", metric="croise", start="2025-08", end=None, reference=No
     if metric == "croissance":
         selection["reference"] = previous
         previous = None
-    request = ChatRequest(question="Rapport", parcours="rapport", langue=lang,
-                          filtres=selection, periode_reference=previous)
+    request = ChatRequest(
+        question="Rapport",
+        parcours="rapport",
+        langue=lang,
+        filtres=selection,
+        periode_reference=previous,
+    )
     return chat(request, model_factory=None)
 
 
@@ -57,7 +69,9 @@ def test_localized_report_cards_and_evidence(lang):
     assert report.labels["disclaimer"] in report.drawn
     assert TEXT[lang]["executive"] in report.drawn
     assert {"1 261", "3 003", "340 416", "Σ(budget_engage_mad) / Σ(ati)"} <= set(report.drawn)
-    assert all(name in report.drawn for name in ("performance.qvd", "commercial.qvd", "finance.qvd"))
+    assert all(
+        name in report.drawn for name in ("performance.qvd", "commercial.qvd", "finance.qvd")
+    )
     assert "2025-08" in report.drawn
 
 
@@ -66,8 +80,14 @@ def test_comparison_independent_scales_and_dates(lang):
     report = RecordedReport(response(lang, reference="2024-08"))
     report.compose()
     assert report.page_no() == 2
-    assert report.bars == [(1261, 1996), (1996, 1996), (3003, 3003), (2994, 3003),
-                           (340416, 340416), (339430, 340416)]
+    assert report.bars == [
+        (1261, 1996),
+        (1996, 1996),
+        (3003, 3003),
+        (2994, 3003),
+        (340416, 340416),
+        (339430, 340416),
+    ]
     assert "-735" in report.drawn
     assert report.number(-36.82364729, 2) + " %" in report.drawn
     assert "2024-08" in report.drawn
@@ -94,15 +114,17 @@ def test_grouped_bars_match_backend_totals(filters, count):
     report.compose()
     assert len(report.bars) == 2 * count
     for index, key in enumerate(("ati", "budget_engage")):
-        bars = report.bars[index * count:(index + 1) * count]
+        bars = report.bars[index * count : (index + 1) * count]
         assert sum(v for v, _ in bars) == result.donnees.indicateurs[key].valeur
     assert report.labels["trend"] not in report.drawn
 
 
 def test_missing_data_never_generates_zero_or_invented_comparison():
     client = TestClient(app)
-    payload = {"question": "Rapport", "filtres": {
-        "indicateur": "croise", "periode": {"debut": "2027-01", "fin": "2027-01"}}}
+    payload = {
+        "question": "Rapport",
+        "filtres": {"indicateur": "croise", "periode": {"debut": "2027-01", "fin": "2027-01"}},
+    }
     error = client.post("/rapport.pdf", json=payload)
     assert error.status_code == 422
     assert error.json()["detail"] == TEXT["fr"]["sans_donnees"]
@@ -143,18 +165,28 @@ def test_repeat_table_heading_on_new_page():
     assert report.drawn.count("ATI") == 50
 
 
-@pytest.mark.parametrize("start,end,destination,market,axis,count,total", [
-    ("2025-01", "2025-12", "Marrakech", "France", "mois", 12, 17423),
-    ("2025-08", "2025-08", None, "France", "destination", 4, 6361),
-    ("2025-08", "2025-08", "Marrakech", None, "marche", 5, 9800),
-])
+@pytest.mark.parametrize(
+    "start,end,destination,market,axis,count,total",
+    [
+        ("2025-01", "2025-12", "Marrakech", "France", "mois", 12, 17423),
+        ("2025-08", "2025-08", None, "France", "destination", 4, 6361),
+        ("2025-08", "2025-08", "Marrakech", None, "marche", 5, 9800),
+    ],
+)
 def test_chat_charts_match_selected_qvd(start, end, destination, market, axis, count, total):
-    payload = {"question": "Arrivals", "langue": "en", "parcours": "analyse", "filtres": {
-        "indicateur": "ati", "destination": destination, "marche": market,
-        "periode": {"debut": start, "fin": end},
-    }}
+    payload = {
+        "question": "Arrivals",
+        "langue": "en",
+        "parcours": "analyse",
+        "filtres": {
+            "indicateur": "ati",
+            "destination": destination,
+            "marche": market,
+            "periode": {"debut": start, "fin": end},
+        },
+    }
     data = TestClient(app).post("/chat", json=payload).json()
-    chart, = data["graphiques"]
+    (chart,) = data["graphiques"]
     metric = data["donnees"]["indicateurs"]["ati"]
     assert chart["indicateur"] == "ati" and chart["axe"] == axis
     assert len(chart["points"]) == count
@@ -163,10 +195,17 @@ def test_chat_charts_match_selected_qvd(start, end, destination, market, axis, c
 
 
 def test_chat_comparison_shares_the_pdf_series():
-    payload = {"question": "Rapport", "parcours": "rapport", "filtres": {
-        "indicateur": "croise", "destination": "Marrakech", "marche": "France",
-        "periode": {"debut": "2025-08", "fin": "2025-08"},
-    }, "periode_reference": {"debut": "2024-08", "fin": "2024-08"}}
+    payload = {
+        "question": "Rapport",
+        "parcours": "rapport",
+        "filtres": {
+            "indicateur": "croise",
+            "destination": "Marrakech",
+            "marche": "France",
+            "periode": {"debut": "2025-08", "fin": "2025-08"},
+        },
+        "periode_reference": {"debut": "2024-08", "fin": "2024-08"},
+    }
     client = TestClient(app)
     data = client.post("/chat", json=payload).json()
     assert {g["indicateur"]: g["points"] for g in data["graphiques"]} == {

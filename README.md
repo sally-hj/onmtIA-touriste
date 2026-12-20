@@ -400,9 +400,9 @@ La configuration de Coverage.py garde les chemins relatifs au dépôt.
    vérifications de la pull request.
    [Documentation Sonar sur le Quality Gate](https://docs.sonarsource.com/sonarqube-cloud/standards/quality-gates)
 
-Si le secret ou une clé est absent, y compris dans une pull request
-de fork sans accès au secret, le workflow affiche un avis et le rapport
-Pytest reste disponible. Le workflow cible la région SonarQube Cloud EU
+Depuis la phase 8.1, si le secret ou une clé manque, y compris dans une
+pull request de fork sans accès au secret, le job qualité échoue après
+l’export des couvertures. Le workflow cible la région SonarQube Cloud EU
 (`sonarcloud.io`). Une organisation hébergée dans une autre région
 doit fournir son URL Sonar dans le workflow.
 
@@ -711,15 +711,9 @@ et de fin attendus (40 412 octets).
 
 ### Déploiement réservé à main
 
-> **État historique de la phase 6.** La condition a changé avec la PR nº 20.
-> Voir l’avertissement de la phase 8.0.1 avant toute intervention sur le CD.
-
-Le workflow Qualité exécute Pytest, les tests web, la couverture XML et
-LCOV, et Sonar lorsque les paramètres sont renseignés. Le job Azure
-dépend de ce résultat et s’exécute sur un push `main` uniquement si la
-variable de dépôt `AZURE_DEPLOY_ENABLED` vaut `true`. Configurez
-l’environnement GitHub `demo-azure` avec une restriction à `main`
-et les protections de revue souhaitées.
+> **Mise à jour de la phase 8.1.** La livraison exige désormais une demande
+> manuelle sur `main`. Lire la procédure de transition en fin de README avant
+> toute modification de `AZURE_DEPLOY_ENABLED`.
 
 - **Variables GitHub**. Renseignez `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
   `AZURE_SUBSCRIPTION_ID`, `AZURE_REGION` (nom canonique), `AZURE_RESOURCE_GROUP`,
@@ -998,3 +992,77 @@ sont dans `artifacts/phase8-ui-pdf-2/routage/verification.md` (hors Git).
 
 Pour rejouer les tests de routage, exécuter
 `./.venv/bin/python -m pytest -q tests/test_chat.py`.
+
+## Phase 8.1 — Qualité et autorisation de livraison
+
+### Vérifier localement
+
+Depuis la racine avec Python 3.12, Node 24 et les QVD du projet. Sur un
+clone neuf, installer les dépendances web avec `npm ci`. La dernière
+commande nécessite [actionlint](https://github.com/rhysd/actionlint) (1.7.9 testé).
+
+```sh
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m ruff check .
+python -m black --check .
+python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:coverage.xml
+npm run test:coverage
+actionlint .github/workflows/*.yml
+```
+
+Ruff vérifie les imports, les erreurs Python et les pièges courants.
+Black est le seul formateur. Utiliser `python -m black .` pour appliquer
+le formatage, puis relire le diff. Les deux outils ciblent Python 3.12 et
+100 caractères par ligne. Leurs versions sont fixées dans `requirements-dev.txt`.
+
+### Chemin du workflow
+
+```text
+PR / push main / demande manuelle
+  → Ruff → Black → Pytest et XML → tests web et LCOV
+  → contrôle des rapports et paramètres Sonar → scan et Quality Gate
+  → fin de la CI, sauf demande de livraison autorisée
+      → demo-azure → OIDC → contrôles Azure → essais locaux des images
+      → publication ACR par SHA → révision par digests → vérifications HTTPS
+```
+
+Les artefacts `couverture-python` et `couverture-javascript` sont conservés.
+Le scanner attend le verdict pendant 300 secondes au maximum. Un échec,
+une configuration Sonar incomplète ou un rapport vide bloque la livraison.
+Le périmètre reste défini par `sonar-project.properties`.
+
+### Fusionner sans déployer
+
+1. Vérifier le diff de la PR et les exécutions en cours. L’ancienne version
+   sur `main` à `194431a` teste **false**. Ne pas passer la variable à
+   `false` pendant que cette version peut être lancée. Ne pas relancer
+   les anciens workflows. La valeur observée était `true`.
+2. Après accord et réussite des contrôles, fusionner la PR contenant le
+   nouveau workflow. Le push de fusion exécute la CI seule, même avec
+   `true`. Vérifier dans Actions que `qualite` réussit et que
+   `deploiement` est ignoré. Une demande manuelle avec `deploy_sha`
+   vide sert aussi à tester la CI seule.
+3. Après vérification et autorisation distincte, laisser le CD désactivé
+   en retirant la variable de dépôt, en vérifiant qu’aucune valeur héritée
+   ne la remplace. Une valeur absente bloque aussi l’ancienne condition
+   inversée. Avec la nouvelle version, `false` désactive également le CD.
+4. Avant une future livraison, protéger `main`, exiger le contrôle
+   `qualite` et configurer une revue obligatoire sur `demo-azure` si
+   disponible. La confirmation du SHA par la personne qui lance le workflow
+   ne garantit pas une seconde approbation indépendante.
+
+Pour une livraison explicitement approuvée, la variable de dépôt doit
+valoir exactement `true`. Dans Actions, lancer une **nouvelle** exécution
+manuelle de Qualité sur `main` avec son SHA complet dans `deploy_sha`.
+Le workflow compare la saisie au SHA de cette exécution après le Quality
+Gate. Une relance ou une autre branche ne permet aucune livraison.
+La comparaison stricte dans Bash complète les
+[comparaisons GitHub insensibles à la casse](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions).
+
+**Point bloquant avant toute livraison.** Sur le Mac, `deployment/smoke.py`
+échoue sur « Comment calcule-t-on la croissance des ATI ? ». Le fragment
+`formules.md#croissance` est retrouvé, mais la réponse est un refus sans
+citation sur `2533e77` comme après formatage. Le contrôle reste obligatoire
+dans `deployment/test-local.sh` avant publication. Les preuves locales sont
+dans `artifacts/phase8-1/` (hors Git).

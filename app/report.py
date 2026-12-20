@@ -46,15 +46,33 @@ class Report(FPDF):
         self.set_fill_color(color)
         self.rect(x, y, w, h, "F", round_corners=bool(radius), corner_radius=radius)
 
-    def write_at(self, x, y, w, text, size=9, bold=False, color=PINE, *, align=None,
-                 technical=False, measure=False):
+    def write_at(
+        self,
+        x,
+        y,
+        w,
+        text,
+        size=9,
+        bold=False,
+        color=PINE,
+        *,
+        align=None,
+        technical=False,
+        measure=False,
+    ):
         # Chiffres signés, dates ISO et expressions QVD gardent l’ordre LTR.
         self.set_text_shaping(True, direction="rtl" if self.rtl and not technical else "ltr")
         self.set_font("DV", "B" if bold else "", size)
         self.set_text_color(color)
         self.set_xy(x, y)
-        return self.multi_cell(w, size * .47, str(text), align=align or ("R" if self.rtl else "L"),
-                               dry_run=measure, output="HEIGHT")
+        return self.multi_cell(
+            w,
+            size * 0.47,
+            str(text),
+            align=align or ("R" if self.rtl else "L"),
+            dry_run=measure,
+            output="HEIGHT",
+        )
 
     def header(self):
         t, s = self.labels, self.result.selection
@@ -74,8 +92,11 @@ class Report(FPDF):
         self.write_at(LEFT, 18, 36, t["date"], 8.5, color=MUTED, align="L")
         self.write_at(LEFT + 36, 18, 34, self.issued, 8.5, True, align="L", technical=True)
         self.write_at(LEFT, 32, WIDTH, t["title"], 18, True, align="C")
-        fields = [("destination", dimension_label(s.destination, self.locale)),
-                  ("market", dimension_label(s.marche, self.locale)), ("period", period_label(s.periode))]
+        fields = [
+            ("destination", dimension_label(s.destination, self.locale)),
+            ("market", dimension_label(s.marche, self.locale)),
+            ("period", period_label(s.periode)),
+        ]
         if self.reference:
             fields.append(("reference", period_label(self.reference)))
         step = WIDTH / len(fields)
@@ -83,24 +104,41 @@ class Report(FPDF):
         for i, (key, value) in enumerate(fields):
             x = self.start(i * step, step)
             if i:
-                self.box(self.start(i * step, .25), 46, .25, 10, MINT)
+                self.box(self.start(i * step, 0.25), 46, 0.25, 10, MINT)
             self.write_at(x + 3, 45.5, step - 6, t[key], 7.6, color=MINT)
-            self.write_at(x + 3, 50.5, step - 6, value, 8.4 if len(value) > 14 else 10, True, PAPER,
-                          technical=key in ("period", "reference"))
+            self.write_at(
+                x + 3,
+                50.5,
+                step - 6,
+                value,
+                8.4 if len(value) > 14 else 10,
+                True,
+                PAPER,
+                technical=key in ("period", "reference"),
+            )
         self.cursor = 61
 
     def footer(self):
-        self.box(LEFT, 283, WIDTH, .35, LINE)
+        self.box(LEFT, 283, WIDTH, 0.35, LINE)
         self.write_at(self.start(0, 157), 286, 157, self.labels["disclaimer"], 8, True, GREEN)
-        self.write_at(self.start(159, 23), 286, 23, f"{self.page_no():02d}", 9, True, GREEN,
-                      align="L" if self.rtl else "R", technical=True)
+        self.write_at(
+            self.start(159, 23),
+            286,
+            23,
+            f"{self.page_no():02d}",
+            9,
+            True,
+            GREEN,
+            align="L" if self.rtl else "R",
+            technical=True,
+        )
 
     def room(self, height):
         if self.cursor + height > BOTTOM:
             self.add_page()
 
     def heading(self, title):
-        self.box(self.start(0, 1.2), self.cursor + .4, 1.2, 5, GREEN)
+        self.box(self.start(0, 1.2), self.cursor + 0.4, 1.2, 5, GREEN)
         self.write_at(self.start(4, WIDTH - 4), self.cursor, WIDTH - 4, title, 12, True)
         self.cursor += 9
 
@@ -114,14 +152,32 @@ class Report(FPDF):
                 change = self.number(delta.pourcentage, 2, True) + " %"
         h = self.write_at(0, 0, WIDTH - 10, text, 10, measure=True)
         height = h + (20 if change else 13)
-        self.box(self.start(0, .8), self.cursor, .8, height, GREEN)
-        self.write_at(LEFT + 5, self.cursor + 3, WIDTH - 10, self.labels["executive"], 9, True, GREEN)
+        self.box(self.start(0, 0.8), self.cursor, 0.8, height, GREEN)
+        self.write_at(
+            LEFT + 5, self.cursor + 3, WIDTH - 10, self.labels["executive"], 9, True, GREEN
+        )
         self.write_at(LEFT + 5, self.cursor + 9, WIDTH - 10, text, 10, color=INK)
         if change:
-            self.write_at(self.start(5, 120), self.cursor + h + 11, 120,
-                          self.labels[first] + " · " + self.labels["delta"], 9, True, GREEN)
-            self.write_at(self.start(132, 45), self.cursor + h + 11, 45, change, 10, True,
-                          GREEN, align="L" if self.rtl else "R", technical=True)
+            self.write_at(
+                self.start(5, 120),
+                self.cursor + h + 11,
+                120,
+                self.labels[first] + " · " + self.labels["delta"],
+                9,
+                True,
+                GREEN,
+            )
+            self.write_at(
+                self.start(132, 45),
+                self.cursor + h + 11,
+                45,
+                change,
+                10,
+                True,
+                GREEN,
+                align="L" if self.rtl else "R",
+                technical=True,
+            )
         self.cursor += height + 3
 
     def number(self, value, decimals=4, signed=False):
@@ -137,7 +193,7 @@ class Report(FPDF):
         self.heading(self.labels["highlights"])
         keys = list(self.values)
         for first in range(0, len(keys), 3):
-            group = keys[first:first + 3]
+            group = keys[first : first + 3]
             width = (WIDTH + 4) / len(group) - 4
             h = 32 if self.comparison else 25
             self.room(h)
@@ -146,11 +202,13 @@ class Report(FPDF):
                 item = self.values[key]
                 module = Path(item.sources[0].fichier).stem if len(item.sources) == 1 else "ratio"
                 self.box(x, y, width, h, PALE if first else SAGE)
-                self.box(x, y, width, .7, GREEN if first else PINE)
+                self.box(x, y, width, 0.7, GREEN if first else PINE)
                 self.write_at(x + 3, y + 2, width - 6, self.labels[module], 7.5, True, GREEN)
                 self.write_at(x + 3, y + 6.2, width - 6, self.labels[key], 8.5, color=INK)
                 value = item.valeur
-                display = f"{value:,}".replace(",", " ") if isinstance(value, int) else self.number(value)
+                display = (
+                    f"{value:,}".replace(",", " ") if isinstance(value, int) else self.number(value)
+                )
                 self.write_at(x + 3, y + 10.7, width - 6, display, 16, True, technical=True)
                 self.write_at(x + 3, y + 19, width - 6, self.unit(key), 8, color=MUTED)
                 if self.comparison:
@@ -159,7 +217,9 @@ class Report(FPDF):
                         change = self.number(delta.absolu, signed=True)
                         if delta.pourcentage is not None:
                             change += "   /   " + self.number(delta.pourcentage, 2, True) + " %"
-                        self.write_at(x + 3, y + 25, width - 6, change, 8, True, GREEN, technical=True)
+                        self.write_at(
+                            x + 3, y + 25, width - 6, change, 8, True, GREEN, technical=True
+                        )
             self.cursor += h + 3
 
     def panels(self, warnings):
@@ -187,13 +247,22 @@ class Report(FPDF):
 
     def table_block(self, title, columns, widths, rows, technical):
         """Mesure chaque ligne, puis répète le bandeau en cas de saut de page."""
+
         def cells(values, header=False, measure=False):
             offset, height = 0, 0
             for i, (width, value) in enumerate(zip(widths, values, strict=True)):
                 code = i in technical and not header
-                h = self.write_at(self.start(offset, width) + 2, self.cursor + 2, width - 4, value,
-                                  8, header or i == 0, PAPER if header else INK,
-                                  technical=code, measure=measure)
+                h = self.write_at(
+                    self.start(offset, width) + 2,
+                    self.cursor + 2,
+                    width - 4,
+                    value,
+                    8,
+                    header or i == 0,
+                    PAPER if header else INK,
+                    technical=code,
+                    measure=measure,
+                )
                 height = max(height, h)
                 offset += width
             return height + 3.5
@@ -224,10 +293,23 @@ class Report(FPDF):
         for key, item in self.values.items():
             previous = self.comparison.reference.indicateurs[key].valeur
             delta = self.comparison.ecarts[key]
-            rows.append([t[key], self.unit(key), self.number(item.valeur), self.number(previous),
-                         self.number(delta.absolu, signed=True), self.number(delta.pourcentage, 2, True)])
-        self.table_block(t["results"], [t["kpi"], t["unit"], t["value"], t["reference"], t["delta"], "%"],
-                         [44, 31, 23, 35, 27, 22], rows, {2, 3, 4, 5})
+            rows.append(
+                [
+                    t[key],
+                    self.unit(key),
+                    self.number(item.valeur),
+                    self.number(previous),
+                    self.number(delta.absolu, signed=True),
+                    self.number(delta.pourcentage, 2, True),
+                ]
+            )
+        self.table_block(
+            t["results"],
+            [t["kpi"], t["unit"], t["value"], t["reference"], t["delta"], "%"],
+            [44, 31, 23, 35, 27, 22],
+            rows,
+            {2, 3, 4, 5},
+        )
 
     def sources(self):
         t = self.labels
@@ -243,7 +325,9 @@ class Report(FPDF):
             rows.append([t[key], formula, " + ".join(Path(s.fichier).name for s in item.sources)])
         extra = []
         if self.reference:
-            extra.append(f"A = {period_label(self.result.selection.periode)}     B = {period_label(self.reference)}")
+            extra.append(
+                f"A = {period_label(self.result.selection.periode)}     B = {period_label(self.reference)}"
+            )
         if self.comparison:
             extra.append("Δ = A − B          % = 100 × (A − B) / B    (B ≠ 0)")
         for name, fields in files.items():
@@ -257,25 +341,44 @@ class Report(FPDF):
         self.cursor += 5
         for text in extra:
             self.room(6)
-            self.cursor += self.write_at(LEFT, self.cursor, WIDTH, text, 8, color=MUTED, technical=True) + 1
+            self.cursor += (
+                self.write_at(LEFT, self.cursor, WIDTH, text, 8, color=MUTED, technical=True) + 1
+            )
 
     def paired_bars(self, pairs):
         if not pairs:
             return
         self.room(22 + len(pairs) * 22)
         self.heading(self.labels["compare"])
-        for i, (period, color) in enumerate(((self.result.selection.periode, GREEN), (self.reference, MINT))):
-            self.box(self.start(i * 90, 4), self.cursor + .5, 4, 3, color)
-            self.write_at(self.start(i * 90 + 6, 82), self.cursor, 82, period_label(period), 9,
-                          True, technical=True)
+        for i, (period, color) in enumerate(
+            ((self.result.selection.periode, GREEN), (self.reference, MINT))
+        ):
+            self.box(self.start(i * 90, 4), self.cursor + 0.5, 4, 3, color)
+            self.write_at(
+                self.start(i * 90 + 6, 82),
+                self.cursor,
+                82,
+                period_label(period),
+                9,
+                True,
+                technical=True,
+            )
         self.cursor += 8
         for key, current, previous in pairs:
             unit = self.labels["unit_ati"] if key == "ati" else self.unit(key)
             self.write_at(LEFT, self.cursor, WIDTH, self.labels[key] + "  ·  " + unit, 9, True)
             self.cursor += 6
-            delta = self.comparison.ecarts[key].absolu if self.comparison else self.values["croissance"].valeur
+            delta = (
+                self.comparison.ecarts[key].absolu
+                if self.comparison
+                else self.values["croissance"].valeur
+            )
             direction = "asc" if delta > 0 else "desc" if delta < 0 else "stable"
-            self.side_note(self.labels[direction], self.number(delta, signed=True), unit if self.comparison else "%")
+            self.side_note(
+                self.labels[direction],
+                self.number(delta, signed=True),
+                unit if self.comparison else "%",
+            )
             # Chaque paire a sa propre échelle, ancrée à zéro.
             for value, color in ((current, GREEN), (previous, MINT)):
                 self.bar(value, max(current, previous), color, 0, 86)
@@ -286,29 +389,43 @@ class Report(FPDF):
         self.box(x, y, 56, 15, SAGE)
         self.write_at(x + 3, y + 1, 50, title, 8, True, GREEN)
         self.write_at(x + 3, y + 5, 50, value, 10, True, technical=True)
-        self.write_at(x + 3, y + 10, 50, caption, 7.5, color=INK,
-                      technical=caption[:1].isdigit())
+        self.write_at(x + 3, y + 10, 50, caption, 7.5, color=INK, technical=caption[:1].isdigit())
 
     def bar(self, value, maximum, color, offset, width):
-        self.box(self.start(offset, width), self.cursor + .5, width, 3.5, PALE)
+        self.box(self.start(offset, width), self.cursor + 0.5, width, 3.5, PALE)
         if maximum and value:
             length = width * value / maximum
-            self.box(self.start(offset, length), self.cursor + .5, length, 3.5, color)
-        self.write_at(self.start(offset + width + 3, 35), self.cursor, 35, self.number(value),
-                      8.5, True, technical=True)
+            self.box(self.start(offset, length), self.cursor + 0.5, length, 3.5, color)
+        self.write_at(
+            self.start(offset + width + 3, 35),
+            self.cursor,
+            35,
+            self.number(value),
+            8.5,
+            True,
+            technical=True,
+        )
         self.cursor += 6
 
     def trend(self, points):
         # Les dates et l’axe du temps progressent de gauche à droite, même en RTL.
         peak = max(value for _, value in points)
         x0, y0, w, h = self.start(0, 120) + 24, self.cursor + 4, 86, 40
-        for proportion in (0, .5, 1):
+        for proportion in (0, 0.5, 1):
             y = y0 + h * (1 - proportion)
-            self.box(x0, y, w, .25, LINE)
-            self.write_at(x0 - 24, y - 2, 21, self.number(peak * proportion, 2), 8, color=MUTED,
-                          technical=True, align="R")
+            self.box(x0, y, w, 0.25, LINE)
+            self.write_at(
+                x0 - 24,
+                y - 2,
+                21,
+                self.number(peak * proportion, 2),
+                8,
+                color=MUTED,
+                technical=True,
+                align="R",
+            )
         previous = None
-        self.set_line_width(.7)
+        self.set_line_width(0.7)
         self.set_draw_color(GREEN)
         stride = (len(points) + 3) // 4
         for index, (month, value) in enumerate(points):
@@ -319,7 +436,9 @@ class Report(FPDF):
             self.set_fill_color(GREEN)
             self.circle(x, y, 1, style="F")
             previous = x, y
-            if index == len(points) - 1 or (index % stride == 0 and len(points) - 1 - index >= stride):
+            if index == len(points) - 1 or (
+                index % stride == 0 and len(points) - 1 - index >= stride
+            ):
                 self.write_at(x - 10, y0 + h + 3, 20, month, 7.8, align="C", technical=True)
         self.cursor += 56
 
@@ -339,7 +458,9 @@ class Report(FPDF):
         else:
             peak = max(value for _, value in points)
             for label, value in sorted(points, key=lambda pair: -pair[1]):
-                self.write_at(self.start(0, 41), self.cursor, 41, dimension_label(label, self.locale), 8.5)
+                self.write_at(
+                    self.start(0, 41), self.cursor, 41, dimension_label(label, self.locale), 8.5
+                )
                 self.bar(value, peak, GREEN, 42, 46)
                 self.cursor += 2
             self.cursor += max(4, 34 - 8 * len(points))
@@ -350,12 +471,17 @@ class Report(FPDF):
         rows = []
         for i in range(0, len(points), count):
             row = []
-            for date, value in points[i:i + count]:
+            for date, value in points[i : i + count]:
                 row.extend([date, self.number(value)])
             rows.append(row + [""] * (count * 2 - len(row)))
         width = WIDTH / (2 * count)
-        self.table_block(self.labels[key], [self.labels["period"], self.unit(key)] * count,
-                         [width] * (2 * count), rows, set(range(2 * count)))
+        self.table_block(
+            self.labels[key],
+            [self.labels["period"], self.unit(key)] * count,
+            [width] * (2 * count),
+            rows,
+            set(range(2 * count)),
+        )
 
     def charts(self, warnings):
         series = presentation_charts(self.result)

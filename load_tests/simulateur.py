@@ -9,11 +9,15 @@ from app.main import app, get_model_factory, get_retriever
 class SimulatedModel:
     def invoke(self, messages):
         payload = json.loads(messages[1][1])
-        return SimpleNamespace(content=json.dumps({
-            "titre": payload["titre"],
-            "ordre": list(payload["phrases"]),
-            "lignes": list(payload["phrases"].values()),
-        }))
+        return SimpleNamespace(
+            content=json.dumps(
+                {
+                    "titre": payload["titre"],
+                    "ordre": list(payload["phrases"]),
+                    "lignes": list(payload["phrases"].values()),
+                }
+            )
+        )
 
 
 app.title = "ONMT IA Touriste (simulation k6)"

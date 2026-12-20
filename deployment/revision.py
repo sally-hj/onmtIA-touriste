@@ -68,11 +68,13 @@ def application():
             "configuration": {
                 "activeRevisionsMode": "Single",
                 "ingress": {"external": True, "targetPort": 8000, "allowInsecure": False},
-                "registries": [{
-                    "server": os.environ["REGISTRY"],
-                    "username": "onmt-pull",
-                    "passwordSecretRef": "acr-pull",
-                }],
+                "registries": [
+                    {
+                        "server": os.environ["REGISTRY"],
+                        "username": "onmt-pull",
+                        "passwordSecretRef": "acr-pull",
+                    }
+                ],
                 "secrets": [
                     {"name": "acr-pull", "value": pull_password},
                     {"name": "demo-user", "value": user},
@@ -85,10 +87,24 @@ def application():
 
 
 if __name__ == "__main__":
-    resource = (f"/subscriptions/{os.environ['AZURE_SUBSCRIPTION_ID']}/resourceGroups/"
-                "rg-onmt-ai/providers/Microsoft.App/containerApps/ca-onmt-ai")
-    subprocess.run([
-        "az", "rest", "--method", "put", "--output", "none",
-        "--url", f"https://management.azure.com{resource}?api-version=2025-01-01",
-        "--body", "@-",
-    ], input=json.dumps(application()), text=True, check=True)
+    resource = (
+        f"/subscriptions/{os.environ['AZURE_SUBSCRIPTION_ID']}/resourceGroups/"
+        "rg-onmt-ai/providers/Microsoft.App/containerApps/ca-onmt-ai"
+    )
+    subprocess.run(
+        [
+            "az",
+            "rest",
+            "--method",
+            "put",
+            "--output",
+            "none",
+            "--url",
+            f"https://management.azure.com{resource}?api-version=2025-01-01",
+            "--body",
+            "@-",
+        ],
+        input=json.dumps(application()),
+        text=True,
+        check=True,
+    )

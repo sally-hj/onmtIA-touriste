@@ -1,12 +1,11 @@
-from runpy import run_path
 from pathlib import Path
+from runpy import run_path
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-import pytest
 
 from app.demo import install_demo_guard
-
 
 AUTH = ("demo", "test-password-123456")
 
