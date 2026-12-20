@@ -1,0 +1,10 @@
+{'version': '0.13.5'}
+['qwen2.5:3b', 'embeddinggemma:300m']
+10.061 stop {
+  "reponse": ""
+  , "fragments": [
+    "formules.md#dms",
+    "glossaire.md#dms"
+  ]
+}
+refus ok [] Les extraits retrouvés sont insuffisants pour répondre à cette question.

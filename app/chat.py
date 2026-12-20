@@ -376,7 +376,10 @@ def documentary_reply(question, model_factory, retrieve):
         bodies = [hit["texte"].split("\n\n", 1)[-1] for hit in excerpts if hit["fragment"] in cited]
         # Comparer des phrases complètes empêche une reformulation de changer un nombre ou son contexte.
         allowed = {sentence for body in bodies for sentence in sentences(body)}
-        if set(sentences(result["reponse"])) <= allowed:
+        if (
+            set(sentences(result["reponse"])) <= allowed
+            and result.get("statut_redaction") != "repli"
+        ):
             return ChatResponse(route=route, redaction="modele", **result)
         result.update(reponse="\n\n".join(bodies), statut_redaction="repli")
     return ChatResponse(route=route, **result)

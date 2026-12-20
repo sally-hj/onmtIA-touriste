@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import logging
 import os
 import platform
 import socket
@@ -44,9 +45,9 @@ def configuration(profile, vus=None, loops=None, ramp=None):
     return {"vus": users, "loops": cycles, "ramp": seconds, "timeout": 165000 if real else 30000}
 
 
-def application(real, index):
+def application(real, index, ollama_port=11434):
     if real:
-        os.environ["ONMT_OLLAMA_URL"] = "http://127.0.0.1:11434"
+        os.environ["ONMT_OLLAMA_URL"] = f"http://127.0.0.1:{ollama_port}"
         os.environ.pop("ONMT_OLLAMA_TOKEN", None)
         os.environ["NO_PROXY"] = os.environ["no_proxy"] = "localhost,127.0.0.1"
         from app.main import app
@@ -109,9 +110,12 @@ def check_results(folder, cycles):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profil", choices=PROFILES)
+    parser.add_argument("--ollama-port", type=int, default=11434, help="Port local sur 127.0.0.1")
     for name in ("vus", "loops", "ramp"):
         parser.add_argument("--" + name, type=int)
     args = parser.parse_args()
+    if not 1 <= args.ollama_port <= 65535:
+        parser.error("Port local Ollama invalide")
     try:
         options = configuration(args.profil, args.vus, args.loops, args.ramp)
     except ValueError as exc:
@@ -131,6 +135,7 @@ def main():
         **options,
         "profil": args.profil,
         "modele": [rag.CHAT_MODEL, rag.EMBEDDING_MODEL] if real else "simulation",
+        "port_ollama": args.ollama_port if real else None,
         "plateforme": platform.platform(),
         "python": platform.python_version(),
         "debut_utc": stamp,
@@ -140,8 +145,17 @@ def main():
     with tempfile.TemporaryDirectory() as tmp, socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-        app = limited(application(real, Path(tmp) / "index"), options["vus"] * options["loops"])
+        app = limited(
+            application(real, Path(tmp) / "index", args.ollama_port),
+            options["vus"] * options["loops"],
+        )
         server = uvicorn.Server(uvicorn.Config(app, log_level="warning", access_log=False))
+        if real:
+            handler = logging.FileHandler(folder / "fastapi.log", encoding="utf-8")
+            handler.setFormatter(logging.Formatter("%(asctime)s %(name)s %(message)s"))
+            for logger in (logging.getLogger("uvicorn.access"), rag.logger):
+                logger.setLevel(logging.INFO)
+                logger.addHandler(handler)
         thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
         thread.start()
         try:
@@ -177,6 +191,10 @@ def main():
         finally:
             server.should_exit = True
             thread.join(timeout=10)
+            if real:
+                for logger in (logging.getLogger("uvicorn.access"), rag.logger):
+                    logger.removeHandler(handler)
+                handler.close()
     check_results(folder, options["vus"] * options["loops"])
 
 

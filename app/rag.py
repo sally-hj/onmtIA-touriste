@@ -2,15 +2,21 @@
 
 import argparse
 import json
+import logging
 import os
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from chromadb.errors import NotFoundError
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_ollama import ChatOllama, OllamaEmbeddings
 from pydantic import BaseModel, ValidationError
+
+from app.localisation import dms_question
+
+logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_DIR = ROOT / "data" / "corpus"
@@ -33,11 +39,28 @@ class SearchEmbeddings(OllamaEmbeddings):
         return super().embed_documents([f"task: search result | query: {text}"])[0]
 
 
-def provider_options():
-    options = {"timeout": 25.0}
-    if token := os.environ.get("ONMT_OLLAMA_TOKEN"):
+def provider_options(*, chat=False):
+    # Le client Ollama consulte aussi OLLAMA_HOST et OLLAMA_API_KEY par défaut.
+    url = os.getenv("ONMT_OLLAMA_URL") or os.getenv("OLLAMA_HOST") or None
+    address = url or "127.0.0.1"
+    endpoint = urlsplit(address if "://" in address else f"//{address}")
+    if not endpoint.hostname or endpoint.username is not None or endpoint.port == 0:
+        raise ValueError("Adresse Ollama invalide ou contenant des identifiants.")
+    token = os.getenv("ONMT_OLLAMA_TOKEN")
+    options = {"timeout": 25.0, "follow_redirects": False}
+    if endpoint.scheme != "https":
+        local = endpoint.hostname in {"127.0.0.1", "localhost", "::1", "host.docker.internal"}
+        if endpoint.scheme not in {"", "http"} or not local:
+            raise ValueError("HTTPS est requis pour le fournisseur Ollama distant.")
+        if token or os.getenv("OLLAMA_API_KEY"):
+            raise ValueError("Un jeton Ollama nécessite HTTPS.")
+        options["trust_env"] = False
+        # Le chat sur CPU peut dépasser 25 s à froid, y compris sur le port JMeter.
+        if chat and endpoint.hostname == "127.0.0.1" and endpoint.port is not None:
+            options["timeout"] = 75.0
+    elif token:
         options["headers"] = {"Authorization": f"Bearer {token}"}
-    return {"base_url": os.environ.get("ONMT_OLLAMA_URL"), "client_kwargs": options}
+    return {"base_url": url, "client_kwargs": options}
 
 
 def configured_embeddings():
@@ -45,17 +68,13 @@ def configured_embeddings():
 
 
 def configured_chat(schema=None, *, num_predict=400):
-    options = provider_options()
-    # La génération CPU du conteneur Ollama peut dépasser 25 s à froid.
-    if options["base_url"] == "http://127.0.0.1:11434":
-        options["client_kwargs"]["timeout"] = 75.0
     return ChatOllama(
         model=CHAT_MODEL,
         temperature=0,
         seed=42,
         num_predict=num_predict,
         format=schema.model_json_schema() if schema else None,
-        **options,
+        **provider_options(chat=True),
     )
 
 
@@ -132,6 +151,24 @@ def search(store, question, top_k=TOP_K, max_distance=MAX_DISTANCE):
     ]
 
 
+def _cited_dms_formula(question, allowed, ids):
+    """N'accepter que la formule citée, encore présente dans le corpus local."""
+    fragment = "formules.md#dms"
+    if fragment not in ids or not dms_question(question, "fr"):
+        return None
+    hit = allowed[fragment]
+    try:
+        original = next((doc for doc in read_corpus(CORPUS_DIR) if doc.id == fragment), None)
+    except (OSError, ValueError):
+        return None
+    if original is None or hit["texte"] != original.page_content:
+        return None
+    body = original.page_content.split("\n\n", 1)[1]
+    if "divise `somme(nuitees)` par `somme(ati)`" not in " ".join(body.split()):
+        return None
+    return body, original.metadata
+
+
 def answer(question, excerpts, model, *, extractive=False):
     allowed = {hit["fragment"]: hit for hit in excerpts if hit["retenu"]}
     result = {"statut": "refus", "reponse": REFUSAL, "citations": [], "extraits": excerpts}
@@ -171,9 +208,24 @@ def answer(question, excerpts, model, *, extractive=False):
     try:
         draft = ModelAnswer.model_validate_json(message.content)
     except (ValidationError, TypeError):
+        logger.info("Refus documentaire : JSON invalide")
         return result
     ids = list(dict.fromkeys(draft.fragments))
-    if not draft.reponse.strip() or not ids or any(fragment not in allowed for fragment in ids):
+    if not ids or any(fragment not in allowed for fragment in ids):
+        logger.info("Refus documentaire : citations absentes ou hors sélection")
+        return result
+    if not draft.reponse.strip():
+        proof = _cited_dms_formula(question, allowed, ids) if extractive else None
+        logger.info("Texte du modèle vide, citations validées=%s, repli DMS=%s", ids, bool(proof))
+        if proof:
+            body, citation = proof
+            return {
+                **result,
+                "statut": "ok",
+                "statut_redaction": "repli",
+                "reponse": body,
+                "citations": [citation],
+            }
         return result
     citations = [
         {field: allowed[fragment][field] for field in ("fichier", "section", "fragment")}

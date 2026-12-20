@@ -55,10 +55,13 @@ try {
         verify(data.status == 'ok', 'Santé invalide')
         return
     }
+    log.info('Chat ' + r.sampleLabel + ' statut=' + data.statut + ' rédaction=' + data.statut_redaction +
+        ' citations=' + data.citations*.fragment + ' retenus=' + data.extraits.findAll { it.retenu }*.fragment)
     verify(data.statut == 'ok' && data.statut_redaction in ['ok', 'repli'], 'Statut ' + data.statut + '/' + data.statut_redaction)
     if (r.sampleLabel == 'Documentaire') {
         verify(data.route == 'documentaire', 'Route documentaire attendue')
         verify(data.citations.any { it.fragment in ['formules.md#dms', 'glossaire.md#dms'] }, 'Citation DMS absente')
+        verify(data.citations.every { c -> data.extraits.any { it.retenu && it.fragment == c.fragment } }, 'Citation hors sélection')
         verify((data.reponse.contains('somme(nuitees)') && data.reponse.contains('somme(ati)')) ||
             (data.reponse.contains('total des nuitées') && data.reponse.contains('total des arrivées')), 'Formule DMS absente')
     } else {

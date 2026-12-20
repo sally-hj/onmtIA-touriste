@@ -1,0 +1,17 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1797805647143,23,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:45611/health,21,0,10
+1797805647687,15635,Documentaire,200,OK,Parcours 1-1,text,false,java.lang.IllegalStateException: Statut refus/ok,1810,264,1,1,http://127.0.0.1:45611/chat,15635,0,0
+1797805663328,13134,Intermodules,200,OK,Parcours 1-1,text,true,,3118,307,1,1,http://127.0.0.1:45611/chat,13134,0,0
+1797805676477,260,PDF,200,OK,Parcours 1-1,text,true,,248877,356,1,1,http://127.0.0.1:45611/rapport.pdf,260,0,0
+1797805676749,1,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:45611/health,1,0,0
+1797805676751,14219,Documentaire,200,OK,Parcours 1-1,text,false,java.lang.IllegalStateException: Statut refus/ok,1810,264,1,1,http://127.0.0.1:45611/chat,14219,0,0
+1797805690971,13307,Intermodules,200,OK,Parcours 1-1,text,true,,3118,307,1,1,http://127.0.0.1:45611/chat,13307,0,0
+1797805704279,139,PDF,200,OK,Parcours 1-1,text,true,,248877,356,1,1,http://127.0.0.1:45611/rapport.pdf,139,0,0
+1797805704420,0,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:45611/health,0,0,0
+1797805704421,14334,Documentaire,200,OK,Parcours 1-1,text,false,java.lang.IllegalStateException: Statut refus/ok,1810,264,1,1,http://127.0.0.1:45611/chat,14334,0,0
+1797805718757,13178,Intermodules,200,OK,Parcours 1-1,text,true,,3118,307,1,1,http://127.0.0.1:45611/chat,13178,0,0
+1797805731938,141,PDF,200,OK,Parcours 1-1,text,true,,248877,356,1,1,http://127.0.0.1:45611/rapport.pdf,141,0,0
+1797805732080,1,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:45611/health,1,0,0
+1797805732081,14263,Documentaire,200,OK,Parcours 1-1,text,false,java.lang.IllegalStateException: Statut refus/ok,1810,264,1,1,http://127.0.0.1:45611/chat,14263,0,0
+1797805746344,13205,Intermodules,200,OK,Parcours 1-1,text,true,,3118,307,1,1,http://127.0.0.1:45611/chat,13205,0,0
+1797805759551,147,PDF,200,OK,Parcours 1-1,text,true,,248877,356,1,1,http://127.0.0.1:45611/rapport.pdf,147,0,0

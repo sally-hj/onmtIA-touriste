@@ -445,3 +445,60 @@ def test_invalid_reference_or_scope_never_produces_a_comparison(api, question):
     assert result["comparaison"] is None and result["donnees"] is None
     model.invoke.assert_not_called()
     retriever.assert_not_called()
+
+
+def test_cpu_empty_text_with_cited_dms_returns_only_verified_formula(api):
+    from app import rag
+
+    client, model, retriever = api
+    ids = ["formules.md#dms", "glossaire.md#dms"]
+    docs = {d.id: d for d in rag.read_corpus(rag.CORPUS_DIR)}
+    retriever.return_value = [
+        {
+            **docs[key].metadata,
+            "texte": docs[key].page_content,
+            "retenu": True,
+            "distance_cosinus": 0.2,
+        }
+        for key in ids
+    ]
+    model.invoke.side_effect = [
+        SimpleNamespace(
+            content=json.dumps({"reponse": "", "fragments": ids}),
+            response_metadata={"done_reason": "stop"},
+        )
+    ]
+    result = client.post("/chat", json={"question": DOC}).json()
+    assert result["route"] == "documentaire" and result["statut"] == "ok"
+    assert (result["redaction"], result["statut_redaction"]) == ("deterministe", "repli")
+    assert result["citations"] == [docs[ids[0]].metadata]
+    assert result["reponse"] == docs[ids[0]].page_content.split("\n\n", 1)[1]
+    assert "somme(nuitees)" in result["reponse"] and "somme(ati)" in result["reponse"]
+    model.invoke.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "question,ids,retained,altered",
+    [
+        (DOC, [], True, False),
+        (DOC, ["formules.md#dms", "inconnu"], True, False),
+        (DOC, ["formules.md#dms"], False, False),
+        (DOC, ["formules.md#dms"], True, True),
+        ("Comment calcule-t-on la croissance des ATI ?", ["formules.md#dms"], True, False),
+    ],
+)
+def test_dms_fallback_never_fills_an_unsupported_answer(api, question, ids, retained, altered):
+    from app import rag
+
+    client, model, retriever = api
+    doc = next(d for d in rag.read_corpus(rag.CORPUS_DIR) if d.id == "formules.md#dms")
+    retriever.return_value = [
+        {**EXCERPT, "texte": doc.page_content + (" ajout" if altered else ""), "retenu": retained}
+    ]
+    model.invoke.side_effect = [
+        SimpleNamespace(content=json.dumps({"reponse": "", "fragments": ids}))
+    ]
+    result = client.post("/chat", json={"question": question}).json()
+    assert result["statut"] == "refus" and result["citations"] == []
+    assert result["reponse"] == rag.REFUSAL
+    assert model.invoke.call_count == int(retained)

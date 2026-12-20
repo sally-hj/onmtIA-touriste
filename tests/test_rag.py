@@ -9,9 +9,13 @@ from app import chat, rag
 from app.rag import REFUSAL, answer, index_corpus, open_index, read_corpus, search
 
 
+@pytest.fixture(autouse=True)
+def clean_ollama_environment(monkeypatch):
+    for name in ("ONMT_OLLAMA_URL", "ONMT_OLLAMA_TOKEN", "OLLAMA_HOST", "OLLAMA_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+
+
 def test_local_ollama_defaults(monkeypatch):
-    monkeypatch.delenv("ONMT_OLLAMA_URL", raising=False)
-    monkeypatch.delenv("ONMT_OLLAMA_TOKEN", raising=False)
     model = Mock()
     monkeypatch.setattr(rag, "ChatOllama", model)
     assert rag.configured_chat(num_predict=8) is model.return_value
@@ -22,12 +26,13 @@ def test_local_ollama_defaults(monkeypatch):
         num_predict=8,
         format=None,
         base_url=None,
-        client_kwargs={"timeout": 25.0},
+        client_kwargs={"timeout": 25.0, "follow_redirects": False, "trust_env": False},
     )
 
 
-def test_internal_cpu_timeout_only_applies_to_chat(monkeypatch):
-    monkeypatch.setenv("ONMT_OLLAMA_URL", "http://127.0.0.1:11434")
+@pytest.mark.parametrize("port", [11434, 11485])
+def test_internal_cpu_timeout_only_applies_to_chat(monkeypatch, port):
+    monkeypatch.setenv("ONMT_OLLAMA_URL", f"http://127.0.0.1:{port}")
     model, embeddings = Mock(), Mock()
     monkeypatch.setattr(rag, "ChatOllama", model)
     monkeypatch.setattr(rag, "SearchEmbeddings", embeddings)
@@ -35,6 +40,43 @@ def test_internal_cpu_timeout_only_applies_to_chat(monkeypatch):
     rag.configured_embeddings()
     assert model.call_args.kwargs["client_kwargs"]["timeout"] == 75.0
     assert embeddings.call_args.kwargs["client_kwargs"]["timeout"] == 25.0
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://ollama.example.test:11434",
+        "http://127.0.0.1.example.test:11434",
+        "http://127.0.0.1@ollama.example.test:11434",
+        "https://user@ollama.example.test",
+        "ftp://127.0.0.1:11434",
+        "http://127.0.0.1:65536",
+        "http://127.0.0.1:0",
+    ],
+)
+def test_reject_invalid_or_cleartext_remote_provider(monkeypatch, url):
+    monkeypatch.setenv("ONMT_OLLAMA_URL", url)
+    for factory in (rag.configured_chat, rag.configured_embeddings):
+        with pytest.raises(ValueError):
+            factory()
+
+
+@pytest.mark.parametrize("key", ["ONMT_OLLAMA_TOKEN", "OLLAMA_API_KEY"])
+def test_http_never_receives_a_token(monkeypatch, key):
+    monkeypatch.setenv("ONMT_OLLAMA_URL", "http://host.docker.internal:11434")
+    assert rag.provider_options(chat=True)["client_kwargs"]["timeout"] == 25.0
+    monkeypatch.setenv(key, "token-test")
+    for factory in (rag.configured_chat, rag.configured_embeddings):
+        with pytest.raises(ValueError, match="HTTPS"):
+            factory()
+
+
+def test_ollama_host_fallback_cannot_bypass_https(monkeypatch):
+    monkeypatch.setenv("OLLAMA_HOST", "ollama.example.test:11434")
+    with pytest.raises(ValueError, match="HTTPS"):
+        rag.provider_options()
+    monkeypatch.setenv("OLLAMA_HOST", "127.0.0.1:11434")
+    assert rag.provider_options()["base_url"] == "127.0.0.1:11434"
 
 
 def test_chat_and_search_share_ollama_configuration(monkeypatch):
@@ -49,7 +91,11 @@ def test_chat_and_search_share_ollama_configuration(monkeypatch):
 
     assert chat.documentary_search("DMS") == []
     assert chat.ollama_model(rag.ModelAnswer) is model.return_value
-    options = {"timeout": 25.0, "headers": {"Authorization": "Bearer token-test"}}
+    options = {
+        "timeout": 25.0,
+        "follow_redirects": False,
+        "headers": {"Authorization": "Bearer token-test"},
+    }
     embeddings.assert_called_once_with(
         model="embeddinggemma:300m",
         base_url=url,
