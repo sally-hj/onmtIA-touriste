@@ -1,0 +1,50 @@
+2026-12-20T19:54:15.8914420Z Lot 48e80b866cb3, seuil 0.6, réglages [{'seuil': 0.45, 'corrects': 2, 'decisions': {'CAL-D1': False, 'CAL-D2': False, 'CAL-R1': True, 'CAL-R2': True}}, {'seuil': 0.6, 'corrects': 3, 'decisions': {'CAL-D1': True, 'CAL-D2': False, 'CAL-R1': True, 'CAL-R2': True}}, {'seuil': 0.7, 'corrects': 4, 'decisions': {'CAL-D1': True, 'CAL-D2': True, 'CAL-R1': True, 'CAL-R2': True}}]
+2026-12-20T19:54:15.8915957Z Chat top_k=3
+2026-12-20T19:57:33.5580281Z Chat top_k=5
+2026-12-20T20:00:48.2583185Z RAGAS top_k=3
+2026-12-20T20:01:33.3051346Z DOC-01 {'fidelite': None, 'pertinence': None, 'precision_contextes': None} {'precision_contextes': 'ReadTimeout: timed out'}
+2026-12-20T20:02:21.0927692Z DOC-02 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.99999999995} {}
+2026-12-20T20:03:01.8778188Z DOC-03 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.9999999999} {}
+2026-12-20T20:03:40.6202751Z DOC-04 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.9999999999666667} {}
+2026-12-20T20:06:01.9460439Z DOC-05 {'fidelite': None, 'pertinence': 0.4910449031227723, 'precision_contextes': None} {'fidelite': 'ReadTimeout: timed out', 'precision_contextes': 'ReadTimeout: timed out'}
+2026-12-20T20:08:21.6831254Z DOC-06 {'fidelite': None, 'pertinence': 0.4249733756717238, 'precision_contextes': None} {'fidelite': 'ReadTimeout: timed out', 'precision_contextes': 'ReadTimeout: timed out'}
+2026-12-20T20:09:07.1907304Z DOC-07 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.99999999995} {}
+2026-12-20T20:09:48.8396297Z DOC-08 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.9999999999} {}
+2026-12-20T20:09:48.8421755Z RAGAS top_k=5
+2026-12-20T20:10:54.5716039Z DOC-01 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.99999999998} {}
+2026-12-20T20:12:10.2430391Z DOC-02 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.99999999995} {}
+2026-12-20T20:13:18.6526240Z DOC-03 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.9999999999} {}
+2026-12-20T20:14:25.6152666Z DOC-04 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.9999999999666667} {}
+2026-12-20T20:16:48.9780393Z DOC-05 {'fidelite': None, 'pertinence': 0.4910449031227723, 'precision_contextes': None} {'fidelite': 'ReadTimeout: timed out', 'precision_contextes': 'ReadTimeout: timed out'}
+2026-12-20T20:19:08.1081478Z DOC-06 {'fidelite': None, 'pertinence': 0.4249733756717238, 'precision_contextes': None} {'fidelite': 'ReadTimeout: timed out', 'precision_contextes': 'ReadTimeout: timed out'}
+2026-12-20T20:20:19.5517755Z DOC-07 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.8666666666377778} {}
+2026-12-20T20:21:25.9131124Z DOC-08 {'fidelite': None, 'pertinence': None, 'precision_contextes': 0.9999999999} {}
+2026-12-20T20:21:28.4997364Z         "Aucun score apparié pour fidelite"
+2026-12-20T20:21:28.5010397Z         "Aucun score apparié pour fidelite"
+2026-12-20T20:21:29.8233332Z ##[error]Process completed with exit code 1.
+2026-12-20T20:21:30.9555843Z  time=2026-12-20T19:52:34.506Z level=INFO source=types.go:60 msg="inference compute" id=cpu library=cpu compute="" name=cpu description=cpu libdirs=ollama driver="" pci_id="" type="" total="15.6 GiB" available="15.6 GiB"
+2026-12-20T20:21:30.9588789Z  time=2026-12-20T19:54:11.311Z level=INFO source=device.go:245 msg="model weights" device=CPU size="970.8 MiB"
+2026-12-20T20:21:30.9595605Z  time=2026-12-20T19:54:11.813Z level=INFO source=server.go:1376 msg="llama runner started in 0.61 seconds"
+2026-12-20T20:21:30.9659580Z  time=2026-12-20T19:54:16.408Z level=INFO source=device.go:245 msg="model weights" device=CPU size="1.8 GiB"
+2026-12-20T20:21:30.9725028Z  time=2026-12-20T19:54:17.684Z level=INFO source=server.go:1376 msg="llama runner started in 1.28 seconds"
+2026-12-20T20:21:30.9727298Z  time=2026-12-20T19:54:17.685Z level=INFO source=server.go:1376 msg="llama runner started in 1.28 seconds"
+2026-12-20T20:21:30.9813384Z  time=2026-12-20T20:16:02.129Z level=INFO source=device.go:245 msg="model weights" device=CPU size="970.8 MiB"
+2026-12-20T20:21:30.9818104Z  time=2026-12-20T20:16:03.649Z level=INFO source=server.go:1376 msg="llama runner started in 1.62 seconds"
+2026-12-20T20:21:30.9966147Z  [GIN] 2026/12/20 - 20:01:33 | 500 | 45.044705199s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0009025Z  [GIN] 2026/12/20 - 20:04:07 | 200 | 26.446217136s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0017846Z  [GIN] 2026/12/20 - 20:04:52 | 500 | 45.044949302s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0023280Z  [GIN] 2026/12/20 - 20:05:16 | 200 |  24.49167201s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0033651Z  [GIN] 2026/12/20 - 20:06:01 | 500 | 45.010120479s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0038721Z  [GIN] 2026/12/20 - 20:06:27 | 200 | 26.006531908s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0048142Z  [GIN] 2026/12/20 - 20:07:12 | 500 | 45.017905077s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0053362Z  [GIN] 2026/12/20 - 20:07:36 | 200 | 23.322757304s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0063551Z  [GIN] 2026/12/20 - 20:08:21 | 500 | 45.044980095s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0130884Z  [GIN] 2026/12/20 - 20:14:12 | 200 | 14.250707711s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0132567Z  [GIN] 2026/12/20 - 20:14:25 | 200 | 13.353527469s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0134584Z  [GIN] 2026/12/20 - 20:14:52 | 200 | 26.761804423s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0138380Z  [GIN] 2026/12/20 - 20:15:37 | 500 | 45.005395599s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0140275Z  [GIN] 2026/12/20 - 20:16:01 | 200 | 24.477016899s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0144454Z  [GIN] 2026/12/20 - 20:16:48 | 500 | 45.047964487s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0146561Z  [GIN] 2026/12/20 - 20:17:14 | 200 | 25.542209519s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0149298Z  [GIN] 2026/12/20 - 20:17:59 | 500 | 45.045369365s |      172.18.0.1 | POST     "/api/chat"
+2026-12-20T20:21:31.0155224Z  [GIN] 2026/12/20 - 20:19:08 | 500 | 45.045486913s |      172.18.0.1 | POST     "/api/chat"

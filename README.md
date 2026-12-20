@@ -1089,3 +1089,23 @@ Sur PR, le workflow **Évaluation continue du RAG** lance uniquement le
 contrôle rapide. Dans Actions, cocher `campagne` au lancement manuel
 pour ajouter le passage RAGAS réel. Aucun accès Azure dans ce workflow.
 Voir [résultats, seuils et captures](docs/phase8/evaluation-8.2.md).
+
+### Reproduire le réglage CPU de GitHub Actions
+
+Avec les mêmes prérequis, lancer depuis la racine du dépôt dans le venv actif.
+
+```sh
+python -m pytest -q tests/test_ct_cpu.py
+python -u -m evaluation.runner --ct --top-k 3 5 --judge-timeout 180
+```
+
+Le délai de lecture porte sur chaque génération du juge. Sans option,
+il reste à 45 s. Les embeddings gardent 45 s et le chat CT local 75 s.
+Les fichiers `chat_3.json` et `chat_5.json` enregistrent la progression.
+Seul `comparaison.json` contient le bilan apparié final.
+
+Après publication autorisée de la correction, lancer une **nouvelle**
+exécution de `ct.yml` sur la référence corrigée avec `campagne=true`.
+Une relance de l’ancienne exécution reprendrait son code. Vérifier le SHA,
+les scores appariés, les erreurs et les artefacts dans Actions.
+Voir le [diagnostic de la campagne échouée](docs/phase8/preuves-8.2/github-50671998026/README.md).
