@@ -1109,3 +1109,44 @@ exécution de `ct.yml` sur la référence corrigée avec `campagne=true`.
 Une relance de l’ancienne exécution reprendrait son code. Vérifier le SHA,
 les scores appariés, les erreurs et les artefacts dans Actions.
 Voir le [diagnostic de la campagne échouée](docs/phase8/preuves-8.2/github-50671998026/README.md).
+
+## Phase 8.3 · Performance locale avec Apache JMeter
+
+Depuis la racine, utiliser le venv Python 3.12 du projet, Java et Apache
+JMeter 5.6.3. Adapter `JMETER_HOME` si nécessaire. Les trois premières
+commandes de mesure simulent le modèle et la recherche. La quatrième
+nécessite Ollama sur `127.0.0.1:11434` avec `embeddinggemma:300m` et
+`qwen2.5:3b`. Lancer chaque profil dans son propre processus.
+
+```sh
+source .venv/bin/activate
+export JMETER_HOME="$HOME/Downloads/apache-jmeter"
+python -m load_tests.jmeter.runner validation
+python -m load_tests.jmeter.runner charge
+python -m load_tests.jmeter.runner stress
+python -m load_tests.jmeter.runner ollama
+```
+
+Le lanceur démarre puis arrête son propre FastAPI sur un port temporaire
+de `127.0.0.1`. Aucune URL à fournir. Il refuse un environnement de démo
+protégée. Options `--vus`, `--loops`, `--ramp` (secondes). Les plafonds sont
+de 6 utilisateurs × 5 cycles en simulation et 1 × 4 avec Ollama.
+Chaque cycle réalise quatre requêtes, dont trois POST. Le profil réel
+reconstruit un index temporaire avant le chronométrage.
+
+Ouvrir `html/index.html` dans le dossier affiché sous
+`artifacts/jmeter/<horodatage UTC>/<profil>/`. Le JTL, le journal JMeter
+et la configuration restent à côté du tableau de bord. Pour reconstruire
+le rapport Ollama depuis les preuves, choisir un dossier de sortie neuf.
+
+```sh
+java -Djava.awt.headless=true -jar "$JMETER_HOME/bin/ApacheJMeter.jar" \
+  -g docs/phase8/preuves-8.3/ollama.jtl -o artifacts/jmeter/rapport-ollama \
+  -j artifacts/jmeter/regeneration.log -Jjmeter.reportgenerator.overall_granularity=1000
+```
+
+Le [workflow JMeter](.github/workflows/jmeter.yml) lance la validation
+sur PR. Pour les quatre profils, sélectionner **Run workflow** puis
+`complet` sur la branche publiée. Chaque job archive ses résultats dans
+`jmeter-<profil>-<sha>`, y compris après un échec de contrôle.
+Voir les [mesures, captures et limites](docs/phase8/performance-8.3.md).

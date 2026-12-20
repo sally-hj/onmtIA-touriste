@@ -1,0 +1,59 @@
+name: Performance locale avec JMeter
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      complet:
+        description: "Ajouter charge, stress et Ollama réel sur les runners GitHub"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  jmeter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        profil: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.complet && '["validation","charge","stress","ollama"]' || '["validation"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+      - name: Installer les dépendances et vérifier JMeter 5.6.3
+        run: |
+          python -m pip install -r requirements-dev.txt
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --output jmeter.zip https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.zip
+          echo '387fadca903ee0aa30e3f2115fdfedb3898b102e6b9fe7cc3942703094bd2e65b235df2b0c6d0d3248e74c9a7950a36e42625fd74425368342c12e40b0163076  jmeter.zip' | sha512sum -c -
+          unzip -q jmeter.zip
+          echo "JMETER_HOME=$RUNNER_TEMP/apache-jmeter-5.6.3" >> "$GITHUB_ENV"
+      - name: Préparer Ollama sur le runner uniquement
+        if: matrix.profil == 'ollama'
+        run: |
+          docker run -d --name jmeter-ollama -p 127.0.0.1:11434:11434 -e OLLAMA_NUM_PARALLEL=1 ollama/ollama:0.13.5
+          curl --fail --retry 12 --retry-connrefused --retry-delay 2 http://127.0.0.1:11434/api/tags
+          docker exec jmeter-ollama ollama pull embeddinggemma:300m
+          docker exec jmeter-ollama ollama pull qwen2.5:3b
+          docker exec jmeter-ollama ollama list
+      - name: Mesurer sur FastAPI local et contrôler les résultats
+        run: python -m load_tests.jmeter.runner ${{ matrix.profil }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: jmeter-${{ matrix.profil }}-${{ github.sha }}
+          path: artifacts/jmeter/
+          if-no-files-found: error
