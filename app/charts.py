@@ -38,10 +38,14 @@ def chart_series(selection, key, rows=None):
     for row in selected:
         groups.setdefault(row[field], []).append(row)
 
-    points = [(name, calculate(key, group, METRICS[key][0], [])[0])
-              for name, group in sorted(groups.items())]
+    points = [
+        (name, calculate(key, group, METRICS[key][0], [])[0])
+        for name, group in sorted(groups.items())
+    ]
     if field == "mois":
-        start, end = datetime.strptime(period.debut, "%Y-%m"), datetime.strptime(period.fin, "%Y-%m")
+        start, end = datetime.strptime(period.debut, "%Y-%m"), datetime.strptime(
+            period.fin, "%Y-%m"
+        )
         months = (end.year - start.year) * 12 + end.month - start.month + 1
         if len(points) != months or any(value is None for _, value in points):
             return "incomplete", []
@@ -60,11 +64,16 @@ def presentation_charts(result):
     comp = result.comparaison
     if comp:
         return [
-            Chart(indicateur=key, axe="periode", points=[
-                (period_label(selection.periode), item.valeur),
-                (period_label(comp.periode), comp.reference.indicateurs[key].valeur),
-            ])
-            for key, item in list(available.items())[:3] if comp.ecarts[key].absolu is not None
+            Chart(
+                indicateur=key,
+                axe="periode",
+                points=[
+                    (period_label(selection.periode), item.valeur),
+                    (period_label(comp.periode), comp.reference.indicateurs[key].valeur),
+                ],
+            )
+            for key, item in list(available.items())[:3]
+            if comp.ecarts[key].absolu is not None
         ]
     if selection.reference:
         rows, _ = load_dataset()

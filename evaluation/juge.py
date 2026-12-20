@@ -22,7 +22,10 @@ class OllamaJudge(InstructorBaseRagasLLM):
         response = self.client.chat(
             model=self.model,
             messages=[
-                {"role": "system", "content": "Suis les critères du test. Si tu génères une question depuis une réponse française, écris-la en français. Retourne le JSON demandé."},
+                {
+                    "role": "system",
+                    "content": "Suis les critères du test. Si tu génères une question depuis une réponse française, écris-la en français. Retourne le JSON demandé.",
+                },
                 {"role": "user", "content": prompt},
             ],
             format=response_model.model_json_schema(),
@@ -38,7 +41,8 @@ class RelevanceEmbeddings(BaseRagasEmbedding):
     def __init__(self):
         super().__init__()
         self.model = SearchEmbeddings(
-            model=EMBEDDING_MODEL, base_url="http://127.0.0.1:11434",
+            model=EMBEDDING_MODEL,
+            base_url="http://127.0.0.1:11434",
             client_kwargs={"timeout": JUDGE_TIMEOUT},
         )
 

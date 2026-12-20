@@ -1,8 +1,8 @@
 """Lecture et validation des trois sources de la phase 1."""
 
+import re
 from datetime import date
 from pathlib import Path
-import re
 
 from pyqvd import QvdTable
 
@@ -36,7 +36,9 @@ def read_module(path, fields):
             for field in KEY[1:]:
                 value = row[field]
                 if type(value) is not str or not value.strip() or value != value.strip():
-                    raise ValueError(f"{field} doit être un texte non vide sans espaces aux extrémités")
+                    raise ValueError(
+                        f"{field} doit être un texte non vide sans espaces aux extrémités"
+                    )
             for field in fields:
                 if type(row[field]) is not int or row[field] < 0:
                     raise ValueError(f"{field} doit être un entier positif ou nul")
@@ -66,7 +68,9 @@ def load_dataset(directory=DATA_DIR):
 
     rows = [
         dict(zip(KEY, key, strict=True))
-        | measures | tables["commercial"][key] | tables["finance"][key]
+        | measures
+        | tables["commercial"][key]
+        | tables["finance"][key]
         for key, measures in performance.items()
     ]
     return rows, files

@@ -14,11 +14,14 @@ METRICS = {
     "sieges": (("sieges",), "sièges", "somme(sieges)"),
     "budget_engage": (("budget_engage_mad",), "MAD", "somme(budget_engage_mad)"),
     "budget_par_arrivee": (
-        ("budget_engage_mad", "ati"), "MAD par arrivée",
+        ("budget_engage_mad", "ati"),
+        "MAD par arrivée",
         "somme(budget_engage_mad) / somme(ati)",
     ),
     "arrivees_par_siege": (
-        ("ati", "sieges"), "arrivées par siège", "somme(ati) / somme(sieges)",
+        ("ati", "sieges"),
+        "arrivées par siège",
+        "somme(ati) / somme(sieges)",
     ),
 }
 CROSS_METRICS = ("ati", "sieges", "budget_engage", "budget_par_arrivee", "arrivees_par_siege")
@@ -26,7 +29,8 @@ CROSS_METRICS = ("ati", "sieges", "budget_engage", "budget_par_arrivee", "arrive
 
 def select(rows, start, end, destination=None, marche=None):
     return [
-        row for row in rows
+        row
+        for row in rows
         if start <= row["mois"] <= end
         and (destination is None or row["destination"] == destination)
         and (marche is None or row["marche"] == marche)
@@ -88,8 +92,12 @@ def analyze(metric, start, end, destination=None, marche=None, reference=None, d
             if (used_fields := [field for field in fields if field in module_fields])
         ]
         results[name] = {
-            "valeur": value, "statut": status, "unite": unit,
-            "sources": sources, "filtres": filters, "formule": formula,
+            "valeur": value,
+            "statut": status,
+            "unite": unit,
+            "sources": sources,
+            "filtres": filters,
+            "formule": formula,
         }
 
     report = {
@@ -114,8 +122,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         report = analyze(
-            args.indicateur, args.debut, args.fin, args.destination,
-            args.marche, args.reference, args.data_dir,
+            args.indicateur,
+            args.debut,
+            args.fin,
+            args.destination,
+            args.marche,
+            args.reference,
+            args.data_dir,
         )
     except (ValueError, OSError) as error:
         parser.error(str(error))

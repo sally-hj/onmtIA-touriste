@@ -26,8 +26,11 @@ def install_demo_guard(app):
         if request.method == "GET" and request.url.path == "/health":
             return await call_next(request)
         if not compare_digest(request.headers.get("authorization", "").encode(), expected):
-            return JSONResponse({"detail": "Authentification requise."}, 401,
-                                headers={"WWW-Authenticate": 'Basic realm="ONMT Demo", charset="UTF-8"'})
+            return JSONResponse(
+                {"detail": "Authentification requise."},
+                401,
+                headers={"WWW-Authenticate": 'Basic realm="ONMT Demo", charset="UTF-8"'},
+            )
         if request.method == "POST" and request.url.path in {"/chat", "/rapport.pdf"}:
             length = request.headers.get("content-length", "")
             if not length.isascii() or not length.isdecimal():
@@ -38,7 +41,10 @@ def install_demo_guard(app):
             while calls and now - calls[0] >= 60:
                 calls.popleft()
             if len(calls) >= 12:
-                return JSONResponse({"detail": "Quota de démonstration atteint."}, 429,
-                                    headers={"Retry-After": "60"})
+                return JSONResponse(
+                    {"detail": "Quota de démonstration atteint."},
+                    429,
+                    headers={"Retry-After": "60"},
+                )
             calls.append(now)
         return await call_next(request)
