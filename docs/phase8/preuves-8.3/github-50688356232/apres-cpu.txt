@@ -1,0 +1,13 @@
+{'version': '0.13.5'}
+['qwen2.5:3b', 'embeddinggemma:300m']
+8.73 stop {
+  "reponse": ""
+  , "fragments": [
+    "formules.md#dms",
+    "glossaire.md#dms"
+  ]
+}
+ok repli ['formules.md#dms'] Pour calculer la durée moyenne de séjour (DMS), on divise `somme(nuitees)` par
+`somme(ati)` sur les lignes filtrées. L’unité est la nuitée par arrivée.
+Le ratio agrégé pondère chaque ligne par son nombre d’arrivées. Si la somme
+des arrivées est nulle, la DMS est indéfinie.

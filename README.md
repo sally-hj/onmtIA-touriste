@@ -1150,3 +1150,19 @@ sur PR. Pour les quatre profils, sélectionner **Run workflow** puis
 `complet` sur la branche publiée. Chaque job archive ses résultats dans
 `jmeter-<profil>-<sha>`, y compris après un échec de contrôle.
 Voir les [mesures, captures et limites](docs/phase8/performance-8.3.md).
+
+### Diagnostic du profil Ollama sur CPU
+
+Le profil utilise toujours le port local 11434 par défaut. Pour reproduire
+le test avec un conteneur Ollama 0.13.5 déjà démarré sur le port local
+11485, avec les deux modèles installés, exécuter dans le venv actif
+
+```sh
+python -m load_tests.jmeter.runner ollama --ollama-port 11485
+```
+
+Consulter `resultats.jtl`, `fastapi.log` et `jmeter.log` dans le dossier
+affiché. Une réponse DMS marquée `repli` restitue la formule citée depuis
+le corpus lorsque Qwen a renvoyé des citations valides avec un texte vide.
+Le workflow signale alors ce repli. Le contrôle des refus reste bloquant.
+Voir les [preuves avant et après correction](docs/phase8/preuves-8.3/github-50688356232/README.md).

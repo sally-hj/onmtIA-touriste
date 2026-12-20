@@ -1,0 +1,20 @@
+2026-12-20 23:26:41,202 uvicorn.access 127.0.0.1:59100 - "GET /health HTTP/1.1" 200
+2026-12-20 23:26:51,070 app.rag Texte du modèle vide, citations validées=['formules.md#dms', 'glossaire.md#dms'], repli DMS=True
+2026-12-20 23:26:51,072 uvicorn.access 127.0.0.1:59100 - "POST /chat HTTP/1.1" 200
+2026-12-20 23:26:58,711 uvicorn.access 127.0.0.1:59100 - "POST /chat HTTP/1.1" 200
+2026-12-20 23:26:58,902 uvicorn.access 127.0.0.1:59100 - "POST /rapport.pdf HTTP/1.1" 200
+2026-12-20 23:26:58,911 uvicorn.access 127.0.0.1:59100 - "GET /health HTTP/1.1" 200
+2026-12-20 23:27:12,927 app.rag Texte du modèle vide, citations validées=['formules.md#dms', 'glossaire.md#dms'], repli DMS=True
+2026-12-20 23:27:12,928 uvicorn.access 127.0.0.1:59100 - "POST /chat HTTP/1.1" 200
+2026-12-20 23:27:30,236 uvicorn.access 127.0.0.1:59100 - "POST /chat HTTP/1.1" 200
+2026-12-20 23:27:30,356 uvicorn.access 127.0.0.1:59100 - "POST /rapport.pdf HTTP/1.1" 200
+2026-12-20 23:27:30,358 uvicorn.access 127.0.0.1:59100 - "GET /health HTTP/1.1" 200
+2026-12-20 23:27:39,263 app.rag Texte du modèle vide, citations validées=['formules.md#dms', 'glossaire.md#dms'], repli DMS=True
+2026-12-20 23:27:39,264 uvicorn.access 127.0.0.1:59100 - "POST /chat HTTP/1.1" 200
+2026-12-20 23:27:47,619 uvicorn.access 127.0.0.1:59100 - "POST /chat HTTP/1.1" 200
+2026-12-20 23:27:47,735 uvicorn.access 127.0.0.1:59118 - "POST /rapport.pdf HTTP/1.1" 200
+2026-12-20 23:27:47,737 uvicorn.access 127.0.0.1:59118 - "GET /health HTTP/1.1" 200
+2026-12-20 23:27:56,825 app.rag Texte du modèle vide, citations validées=['formules.md#dms', 'glossaire.md#dms'], repli DMS=True
+2026-12-20 23:27:56,826 uvicorn.access 127.0.0.1:59118 - "POST /chat HTTP/1.1" 200
+2026-12-20 23:28:05,431 uvicorn.access 127.0.0.1:59118 - "POST /chat HTTP/1.1" 200
+2026-12-20 23:28:05,550 uvicorn.access 127.0.0.1:59118 - "POST /rapport.pdf HTTP/1.1" 200

@@ -1,0 +1,15 @@
+{
+  "vus": 1,
+  "loops": 4,
+  "ramp": 0,
+  "timeout": 165000,
+  "profil": "ollama",
+  "modele": [
+    "qwen2.5:3b",
+    "embeddinggemma:300m"
+  ],
+  "plateforme": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "python": "3.12.16",
+  "debut_utc": "20261220T222723345408Z",
+  "requetes_prevues": 16
+}
