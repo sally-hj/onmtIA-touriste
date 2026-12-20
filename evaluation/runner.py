@@ -4,12 +4,14 @@ import argparse
 import asyncio
 import json
 import os
+import platform
 from collections import Counter
+from datetime import datetime, timezone
 from hashlib import sha256
 from importlib.metadata import version
-from math import isclose, isfinite
-from pathlib import Path
+from math import isfinite
 from statistics import mean, median, quantiles
+from subprocess import check_output
 from time import perf_counter
 from uuid import uuid4
 
@@ -22,9 +24,9 @@ from ollama import Client
 from app import rag
 from app.chat import ChatRequest, chat
 from app.sources import DATA_DIR
+from evaluation.controles import CASES, check_proofs, failures, validate_cases
 from evaluation.juge import JUDGE_OPTIONS, JUDGE_TIMEOUT, build_metrics
 
-CASES = Path(__file__).with_name("cas.json")
 OUTPUT = rag.ROOT / "artifacts" / "evaluation"
 THRESHOLDS = (0.45, 0.60, 0.70)
 EXPECTED_METRICS = ("fidelite", "pertinence", "precision_contextes")
@@ -59,67 +61,6 @@ def calibrate(store, cases):
     return best["seuil"], {"top_k": 3, "cas": cases, "essais": results, "extraits": retrievals}
 
 
-def check_proofs(case, output):
-    expected = case.get("valeurs_attendues")
-    indicators = (output.get("donnees") or {}).get("indicateurs", {})
-    citations = {item["fragment"] for item in output.get("citations", [])}
-    check = {"statut_correct": output.get("statut") == case["statut_attendu"]}
-    if expected is None:
-        allowed = set(case["sources_attendues"])
-        check["sources_correctes"] = (
-            (bool(citations) and citations <= allowed)
-            if allowed
-            else not citations and not indicators
-        )
-    else:
-        entries = {}
-        for name, target in expected.items():
-            result = indicators.get(name, {})
-            actual = result.get("valeur")
-            value = target["valeur"]
-            matching = (
-                actual is None
-                if value is None
-                else isinstance(actual, (int, float))
-                and not isinstance(actual, bool)
-                and (
-                    actual == value
-                    if isinstance(value, int)
-                    else isclose(actual, value, abs_tol=1e-9, rel_tol=1e-9)
-                )
-            )
-            sources = {
-                Path(item["fichier"]).name: set(item["champs"])
-                for item in result.get("sources", [])
-            }
-            filters = result.get("filtres") or {}
-            filters = {
-                name: val for name, val in filters.items() if name != "reference" or val is not None
-            }
-            entries[name] = {
-                "valeur_correcte": bool(result) and matching and result["unite"] == target["unite"],
-                "sources_correctes": sources
-                == {path: set(fields) for path, fields in target["sources"].items()}
-                and bool(result.get("formule")),
-                "filtres_corrects": filters == case["filtres_attendus"],
-            }
-        complete = set(indicators) == set(expected)
-        check.update(
-            {
-                key: complete and all(entry[key] for entry in entries.values())
-                for key in ("valeur_correcte", "sources_correctes", "filtres_corrects")
-            }
-        )
-        check["par_indicateur"] = entries
-    if case["categorie"] == "refus":
-        check["refus_correct"] = (
-            check["statut_correct"]
-            and not citations
-            and all(item["valeur"] is None for item in indicators.values())
-        )
-    return check
-
-
 def run_chat(cases, store, top_k, threshold):
     rows = []
     for case in cases:
@@ -132,6 +73,14 @@ def run_chat(cases, store, top_k, threshold):
                     store, question, top_k=top_k, max_distance=threshold
                 ),
             ).model_dump()
+            if output["statut"] in {
+                "sources_indisponibles",
+                "fournisseur_indisponible",
+                "delai_fournisseur",
+            }:
+                errors["chat"] = output["statut"]
+            elif output["statut_redaction"] in {"fournisseur_indisponible", "delai_fournisseur"}:
+                errors["redaction"] = output["statut_redaction"]
         except Exception as error:
             output = {"statut": "erreur", "reponse": None}
             errors["chat"] = f"{type(error).__name__}: {error}"
@@ -200,6 +149,7 @@ def comparable_docs(rows):
         if row["categorie"] == "documentaire"
         and row["statut"] == "ok"
         and row["reponse"]
+        and row.get("citations")
         and any(hit["retenu"] for hit in row["extraits"])
     }
 
@@ -209,6 +159,11 @@ def summarize(rows, paired_ids):
         "cas_total": len(rows),
         "cas_documentaires": sum(row["categorie"] == "documentaire" for row in rows),
         "cas_documentaires_repondus": len(comparable_docs(rows)),
+        "couverture_documentaire": len(comparable_docs(rows))
+        / sum(row["categorie"] == "documentaire" for row in rows),
+        "abstentions_documentaires": sum(
+            row["categorie"] == "documentaire" and row["statut"] == "refus" for row in rows
+        ),
         "latence_chat_mediane_s": median(row["latence_chat_s"] for row in rows),
         "latence_chat_p95_s": quantiles(
             [row["latence_chat_s"] for row in rows], n=100, method="inclusive"
@@ -275,23 +230,47 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--top-k", nargs=2, type=int, default=(3, 5))
     parser.add_argument("--juge", default=rag.CHAT_MODEL)
+    parser.add_argument(
+        "--ct", action="store_true", help="Évaluer au seuil applicatif, sans le réajuster"
+    )
     args = parser.parse_args()
     if min(args.top_k) < 1 or len(set(args.top_k)) != 2:
         parser.error("Indiquez deux valeurs de top_k positives et distinctes.")
 
+    if args.ct:
+        os.environ["ONMT_OLLAMA_URL"] = "http://127.0.0.1:11434"
     client = Client(host="http://127.0.0.1:11434", timeout=JUDGE_TIMEOUT)
     models = {model.model: model.digest for model in client.list().models}
     required = {rag.CHAT_MODEL, rag.EMBEDDING_MODEL, args.juge}
     if missing := required - models.keys():
         parser.error(f"Modèles Ollama locaux absents ({', '.join(sorted(missing))}).")
 
-    batch = OUTPUT / uuid4().hex[:12]
+    batch = (OUTPUT.with_name("ct") if args.ct else OUTPUT) / uuid4().hex[:12]
     batch.mkdir(parents=True)
     case_list = json.loads(CASES.read_text(encoding="utf-8"))
+    validate_cases(case_list)
     calibration = [case for case in case_list if case["lot"] == "reglage"]
     evaluation = [case for case in case_list if case["lot"] == "evaluation"]
     params = {
         "lot": batch.name,
+        "protocole": "ct-seuil-application" if args.ct else "phase4-reglage",
+        "git_sha": check_output(["git", "rev-parse", "HEAD"], cwd=rag.ROOT, text=True).strip(),
+        "sources_modifiees": bool(
+            check_output(
+                ["git", "status", "--porcelain", "--", "app", "evaluation", "data"], cwd=rag.ROOT
+            )
+        ),
+        "code_sha256": hash_files(
+            sorted((rag.ROOT / "app").glob("*.py"))
+            + sorted(CASES.parent.glob("*.py"))
+            + [rag.ROOT / "app/web/i18n.json"]
+        ),
+        "debut_utc": datetime.now(timezone.utc).isoformat(),
+        "python": platform.python_version(),
+        "plateforme": platform.platform(),
+        "chat_temperature": 0,
+        "chat_seed": 42,
+        "chat_num_predict": 400,
         "juge": args.juge,
         "modele_chat": rag.CHAT_MODEL,
         "modele_embeddings": rag.EMBEDDING_MODEL,
@@ -307,8 +286,11 @@ def main():
         ),
         "categories": dict(Counter(case["categorie"] for case in evaluation)),
     }
+    write_json(batch / "provenance.json", params)
     store = prepare_index(batch)
-    threshold, calibration_report = calibrate(store, calibration)
+    calibrated, calibration_report = calibrate(store, calibration)
+    threshold = rag.MAX_DISTANCE if args.ct else calibrated
+    calibration_report.update(seuil_utilise=threshold, seuil_estime=calibrated)
     print(
         f"Lot {batch.name}, seuil {threshold}, réglages {calibration_report['essais']}", flush=True
     )
@@ -318,11 +300,13 @@ def main():
     for top_k in args.top_k:
         print(f"Chat top_k={top_k}", flush=True)
         evaluations.append(run_chat(evaluation, store, top_k, threshold))
+        write_json(batch / f"chat_{top_k}.json", evaluations[-1])
     paired_docs = comparable_docs(evaluations[0]) & comparable_docs(evaluations[1])
     metrics = build_metrics(args.juge)
     for top_k, rows in zip(args.top_k, evaluations, strict=True):
         print(f"RAGAS top_k={top_k}", flush=True)
         asyncio.run(score_documents(rows, metrics, paired_docs))
+        write_json(batch / f"chat_{top_k}.json", rows)
     paired_scores = {
         name: {row["id"] for row in evaluations[0] if row["ragas"][name] is not None}
         & {row["id"] for row in evaluations[1] if row["ragas"][name] is not None}
@@ -330,7 +314,7 @@ def main():
     }
 
     mlflow.set_tracking_uri(f"sqlite:///{rag.ROOT / 'mlflow.db'}")
-    mlflow.set_experiment("ONMT IA Touriste - Phase 4")
+    mlflow.set_experiment("ONMT IA Touriste - CT 8.2" if args.ct else "ONMT IA Touriste - Phase 4")
     reports = []
     for top_k, rows in zip(args.top_k, evaluations, strict=True):
         config = {**params, "top_k": top_k, "distance_max": threshold}
@@ -340,6 +324,8 @@ def main():
         json.dumps({"dossier": str(batch), "runs": reports}, ensure_ascii=False, indent=2),
         flush=True,
     )
+    if args.ct and any(report["echecs"] for report in reports):
+        raise SystemExit("Contrôles CT en échec, consulter comparaison.json")
 
 
 def log_run(batch, config, rows, paired_scores):
@@ -347,7 +333,12 @@ def log_run(batch, config, rows, paired_scores):
     directory = batch / f"top_{top_k}"
     directory.mkdir()
     metrics = summarize(rows, paired_scores)
+    errors = failures(rows)
+    for key in EXPECTED_METRICS:
+        if not paired_scores[key]:
+            errors.append(f"Aucun score apparié pour {key}")
     manifest = {
+        "echecs": errors,
         "configuration": config,
         "metriques": metrics,
         "cas_scores_comparables": {name: sorted(ids) for name, ids in paired_scores.items()},
@@ -355,13 +346,23 @@ def log_run(batch, config, rows, paired_scores):
     write_json(directory / "resume.json", manifest)
     write_json(directory / "cas.json", rows)
     with mlflow.start_run(run_name=f"{batch.name}-top-{top_k}") as run:
+        mlflow.set_tags(
+            {"mlflow.source.git.commit": config["git_sha"], "controle": "echec" if errors else "ok"}
+        )
         mlflow.log_params(
             {key: value for key, value in config.items() if isinstance(value, (str, int, float))}
         )
         mlflow.log_metrics(metrics)
+        mlflow.log_params({f"juge_{k}": v for k, v in config["juge_options"].items()})
+        for i, row in enumerate(rows):
+            values = {k: v for k, v in row["ragas"].items() if v is not None}
+            values.update(latence_chat_s=row["latence_chat_s"], erreurs=len(row["erreurs"]))
+            if "latence_ragas_s" in row:
+                values["latence_ragas_s"] = row["latence_ragas_s"]
+            mlflow.log_metrics({f"cas.{k}": v for k, v in values.items()}, step=i)
         mlflow.log_artifacts(str(directory))
         mlflow.log_artifact(str(batch / "reglage.json"))
-        return {"top_k": top_k, "run_id": run.info.run_id, **metrics}
+        return {"top_k": top_k, "run_id": run.info.run_id, "echecs": errors, **metrics}
 
 
 if __name__ == "__main__":

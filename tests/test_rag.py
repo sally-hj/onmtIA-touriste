@@ -227,3 +227,58 @@ def test_threshold_boundary_skips_generation_below_relevance(tmp_path, corpus):
     assert result["statut"] == "refus"
     assert result["citations"] == []
     model.invoke.assert_not_called()
+
+
+def test_growth_retries_only_a_truncated_draft_with_same_retained_sources():
+    question = "Comment calcule-t-on la croissance des ATI ?"
+    doc = next(d for d in rag.read_corpus(rag.CORPUS_DIR) if d.id == "formules.md#croissance")
+    proof = {**doc.metadata, "texte": doc.page_content, "retenu": True, "distance_cosinus": 0.265}
+    model = Mock()
+    model.invoke.side_effect = [
+        SimpleNamespace(
+            content='{"reponse":"La croissance des ATI', response_metadata={"done_reason": "length"}
+        ),
+        SimpleNamespace(
+            content=json.dumps(
+                {"reponse": doc.page_content.split("\n\n", 1)[1], "fragments": [doc.id]}
+            ),
+            response_metadata={"done_reason": "stop"},
+        ),
+    ]
+    result = chat.chat(chat.ChatRequest(question=question), lambda _: model, lambda _: [proof])
+    assert result.statut == "ok" and result.route == "documentaire"
+    assert [c.fragment for c in result.citations] == [doc.id]
+    assert "100 ×" in result.reponse
+    first, second = model.invoke.call_args_list
+    assert first.args[0][1] == second.args[0][1]
+    assert first.args[0][0] != second.args[0][0]
+
+
+@pytest.mark.parametrize(
+    "reason,content",
+    [
+        ("length", '{"reponse":"Texte","fragments":["formules.md#dms"]}'),
+        ("stop", '{"reponse":"Non retenu","fragments":["commercial.md#sieges"]}'),
+        ("stop", '{"reponse":"","fragments":[]}'),
+        ("stop", "invalide"),
+    ],
+)
+def test_retry_never_bypasses_proof_validation(excerpts, reason, content):
+    model = Mock()
+    model.invoke.side_effect = [
+        SimpleNamespace(content="{", response_metadata={"done_reason": "length"}),
+        SimpleNamespace(content=content, response_metadata={"done_reason": reason}),
+    ]
+    result = answer("Question", excerpts, model, extractive=True)
+    assert result["statut"] == "refus" and not result["citations"]
+    assert model.invoke.call_count == 2
+    assert "commercial.md" not in model.invoke.call_args.args[0][1][1]
+
+
+def test_explicit_refusal_is_not_retried(excerpts):
+    model = Mock()
+    model.invoke.return_value = SimpleNamespace(
+        content='{"reponse":"","fragments":[]}', response_metadata={"done_reason": "stop"}
+    )
+    assert answer("Question", excerpts, model, extractive=True)["statut"] == "refus"
+    model.invoke.assert_called_once()
