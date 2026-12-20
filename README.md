@@ -699,7 +699,12 @@ télécharge les modèles et vérifie la présence des deux empreintes de poids.
 Le trafic Ollama reste sur `127.0.0.1:11434` dans la réplique.
 Le délai HTTP de génération sur cette adresse est de 75 secondes pour
 les démarrages à froid sur CPU. Les embeddings conservent 25 secondes.
-Un éventuel fournisseur externe doit utiliser HTTPS.
+Le chat et les embeddings vérifient `ONMT_OLLAMA_URL` ou, à défaut,
+`OLLAMA_HOST`. Utiliser une URL HTTPS directe pour tout fournisseur
+distant ou avec jeton. Les redirections ne sont pas suivies. Pour Ollama
+local en HTTP, laisser `ONMT_OLLAMA_TOKEN` et `OLLAMA_API_KEY` absents.
+Vérifier la configuration et le repli documentaire sans serveur avec
+`./.venv/bin/python -m pytest -q tests/test_rag.py tests/test_chat.py tests/test_jmeter.py`.
 
 **Essai local vérifié avec les deux conteneurs.** Le démarrage a validé
 les QVD et indexé 14 fragments. L’accueil a répondu 401 sans identifiants

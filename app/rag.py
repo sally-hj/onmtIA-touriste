@@ -6,6 +6,7 @@ import logging
 import os
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from chromadb.errors import NotFoundError
 from langchain_chroma import Chroma
@@ -38,11 +39,28 @@ class SearchEmbeddings(OllamaEmbeddings):
         return super().embed_documents([f"task: search result | query: {text}"])[0]
 
 
-def provider_options():
-    options = {"timeout": 25.0}
-    if token := os.environ.get("ONMT_OLLAMA_TOKEN"):
+def provider_options(*, chat=False):
+    # Le client Ollama consulte aussi OLLAMA_HOST et OLLAMA_API_KEY par défaut.
+    url = os.getenv("ONMT_OLLAMA_URL") or os.getenv("OLLAMA_HOST") or None
+    address = url or "127.0.0.1"
+    endpoint = urlsplit(address if "://" in address else f"//{address}")
+    if not endpoint.hostname or endpoint.username is not None or endpoint.port == 0:
+        raise ValueError("Adresse Ollama invalide ou contenant des identifiants.")
+    token = os.getenv("ONMT_OLLAMA_TOKEN")
+    options = {"timeout": 25.0, "follow_redirects": False}
+    if endpoint.scheme != "https":
+        local = endpoint.hostname in {"127.0.0.1", "localhost", "::1", "host.docker.internal"}
+        if endpoint.scheme not in {"", "http"} or not local:
+            raise ValueError("HTTPS est requis pour le fournisseur Ollama distant.")
+        if token or os.getenv("OLLAMA_API_KEY"):
+            raise ValueError("Un jeton Ollama nécessite HTTPS.")
+        options["trust_env"] = False
+        # Le chat sur CPU peut dépasser 25 s à froid, y compris sur le port JMeter.
+        if chat and endpoint.hostname == "127.0.0.1" and endpoint.port is not None:
+            options["timeout"] = 75.0
+    elif token:
         options["headers"] = {"Authorization": f"Bearer {token}"}
-    return {"base_url": os.environ.get("ONMT_OLLAMA_URL"), "client_kwargs": options}
+    return {"base_url": url, "client_kwargs": options}
 
 
 def configured_embeddings():
@@ -50,17 +68,13 @@ def configured_embeddings():
 
 
 def configured_chat(schema=None, *, num_predict=400):
-    options = provider_options()
-    # La génération CPU du conteneur Ollama peut dépasser 25 s à froid.
-    if re.fullmatch(r"http://127\.0\.0\.1:[0-9]+", options["base_url"] or ""):
-        options["client_kwargs"]["timeout"] = 75.0
     return ChatOllama(
         model=CHAT_MODEL,
         temperature=0,
         seed=42,
         num_predict=num_predict,
         format=schema.model_json_schema() if schema else None,
-        **options,
+        **provider_options(chat=True),
     )
 
 
