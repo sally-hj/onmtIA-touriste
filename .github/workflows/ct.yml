@@ -44,6 +44,10 @@ jobs:
     services:
       ollama:
         image: ollama/ollama:0.13.5
+        env:
+          OLLAMA_NUM_PARALLEL: "1"
+          OLLAMA_MAX_LOADED_MODELS: "2"
+          OLLAMA_KEEP_ALIVE: "60m"
         ports:
           - 127.0.0.1:11434:11434
         options: >-
@@ -62,6 +66,8 @@ jobs:
             requirements-dev.txt
             requirements-eval.txt
       - run: python -m pip install -r requirements-eval.txt
+      - name: Vérifier l’adaptateur du juge et ses contrôles
+        run: python -m pytest -q tests/test_ct_cpu.py
       - name: Charger les modèles préentraînés dans le service éphémère
         env:
           OLLAMA_CONTAINER: ${{ job.services.ollama.id }}
@@ -70,10 +76,11 @@ jobs:
           docker exec "$OLLAMA_CONTAINER" ollama pull qwen2.5:3b
           docker exec "$OLLAMA_CONTAINER" ollama list
       - name: Évaluer les deux top_k et enregistrer les runs MLflow locaux
+        timeout-minutes: 80
         run: |
           set -eo pipefail
           mkdir -p artifacts/ct
-          python -u -m evaluation.runner --ct --top-k 3 5 2>&1 | tee artifacts/ct/campagne.txt
+          python -u -m evaluation.runner --ct --top-k 3 5 --judge-timeout 180 2>&1 | tee artifacts/ct/campagne.txt
       - name: Résumer les scores et leur couverture
         if: ${{ !cancelled() && hashFiles('artifacts/ct/*/comparaison.json') != '' }}
         run: |
@@ -84,18 +91,21 @@ jobs:
 
           report, = Path("artifacts/ct").glob("*/comparaison.json")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              print("Chaque moyenne RAGAS est suivie du nombre de cas appariés.", file=summary)
-              print("| k | Fidélité | Pertinence | Précision | Citations | KPI | Abstentions | p95 chat |", file=summary)
-              print("|---|---|---|---|---|---|---|---|", file=summary)
+              print("Chaque moyenne indique les cas appariés sur les tentatives. N/D indique une note absente.", file=summary)
+              print(file=summary)
+              print("| k | Fidélité | Pertinence | Précision | Citations | KPI | Abstentions | p95 chat | Erreurs |", file=summary)
+              print("|---|---|---|---|---|---|---|---|---|", file=summary)
               for run in json.loads(report.read_text()):
                   k = run["top_k"]
                   cells = [str(k)]
                   for metric in ("fidelite", "pertinence", "precision_contextes"):
                       n = run[metric + "_notes"]
-                      cells.append(f"{run[metric]:.3f} ({n})" if n else "N/D")
+                      value = f"{run[metric]:.3f}" if n else "N/D"
+                      cells.append(f"{value} ({n}/{run[metric + '_tentatives']})")
                   for key in ("documentaire_citations", "numerique_valeurs", "refus_correct"):
                       cells.append(f"{run[key + '_corrects']}/{run[key + '_total']}")
                   cells.append(f"{run['latence_chat_p95_s']:.2f} s")
+                  cells.append(str(run["erreurs_total"]))
                   print("| " + " | ".join(cells) + " |", file=summary)
                   if run["documentaire_citations_corrects"] < 3:
                       print(f"::warning::k={k} — couverture des citations sous le repère historique de 3/8")

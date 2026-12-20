@@ -1,0 +1,64 @@
+{
+  "lot": "48e80b866cb3",
+  "protocole": "ct-seuil-application",
+  "git_sha": "72e630210598224d37eb50fcaa30f93e1b835a21",
+  "sources_modifiees": false,
+  "code_sha256": {
+    "app/__init__.py": "2ce5a79857d1f2cc39268409d282d53933764e1fc0de1af5181e276133a73956",
+    "app/charts.py": "0152c61be3a815b90ef23f19b8546737304d7a17329940fbe0a6194314a1e48a",
+    "app/chat.py": "8053af0fe91e376a13d8775f82f234661b15756bdb6b88e3f2d2b92fc19e729d",
+    "app/demo.py": "8b09e3ae2fd9d5f174829b5cf7f42c4e0d8ca41cfd0803e7fbf970c193c2300a",
+    "app/generate_data.py": "7e73c19ac8ba85e469da57a789c1b92652e8f2cc4b80edb232dd87556e9e3bba",
+    "app/indicators.py": "6db77552baed0b5201237a1d16e6b8819de10a3963b54539c0f41bee91c30287",
+    "app/localisation.py": "e425625ee1854716ecf4e9060cc140d03fbd9bbfef38e07bef6baa72988f794e",
+    "app/main.py": "331b347eb9c398e1dca807884b0e60fc3f29b7a0efa116a8a54c58ed2ed2ae4e",
+    "app/rag.py": "30263680f38ed30498cdccb47d4e7e595643689e8c0f65d12e075d565be9a1c5",
+    "app/report.py": "73796ff368e7ba82f22ceedcfac984c1fd1568a5ec44bcfd94a5dc68519ca232",
+    "app/report_labels.py": "854aa7d7afc35c8594361ae7bb7ff090095412d6cf71643c0148af7ee11e80a3",
+    "app/sources.py": "a4bc3474747fc8b888288bef19d84593c04b306650544309c8cdbd0c48ea846a",
+    "app/synthesis.py": "80fdf2e9e05181d31e61fd614cd073076c9b05a069de946d3e367ab38f1de2d2",
+    "evaluation/controles.py": "2d1818410d0a57dcc152d11d16fec428d11eefe9a8d2265f9d92f8d4cd89b4b9",
+    "evaluation/juge.py": "b1516f5d22a70193645367badd7670cec5b76fa68d9c7180fb3552493cbf131d",
+    "evaluation/runner.py": "682aa175a19e95890078f40346ea84cd89ba247f6ba56cf469f00813dbc24af2",
+    "app/web/i18n.json": "801674c826168ff6e4e7525b2cabe3eedc3bc93bf2ecd579bcfc7a14892f10ad"
+  },
+  "debut_utc": "2026-12-20T19:54:10.800516+00:00",
+  "python": "3.12.16",
+  "plateforme": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "chat_temperature": 0,
+  "chat_seed": 42,
+  "chat_num_predict": 400,
+  "juge": "qwen2.5:3b",
+  "modele_chat": "qwen2.5:3b",
+  "modele_embeddings": "embeddinggemma:300m",
+  "juge_options": {
+    "temperature": 0,
+    "seed": 42,
+    "num_predict": 600,
+    "num_ctx": 4096
+  },
+  "delai_juge_s": 45.0,
+  "pertinence_questions": 1,
+  "ragas": "0.4.4",
+  "mlflow": "3.18.0",
+  "langchain_core": "1.9.1",
+  "modeles_sha256": {
+    "embeddinggemma:300m": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+    "qwen2.5:3b": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b"
+  },
+  "sha256": {
+    "evaluation/cas.json": "6c6d2c68b63712d1206a9036308c448f9a429935ee8db713ae96173c35dcd4f2",
+    "data/corpus/conventions.md": "341b1b3b4e3f261c9917a707ff011dacfcac65352fec9564674b80eb45c8a9d3",
+    "data/corpus/formules.md": "6e5ad8c8d31b4a7714ebb757e7501fd3929e5b234f266b0dadbb90884736cbbc",
+    "data/corpus/glossaire.md": "9d80e67a1666f5593618e7638c8ec2c775816f0bd3869d119aac6ccfbaa6b876",
+    "data/commercial.qvd": "2eadb75b2e2c0f5e40b3f2733ab9a8968604d0fc4064cf3dd4af998138d8fb66",
+    "data/finance.qvd": "cfb1f87a34688bc494843087d92112085c05578627477ea40fc27e17e687ee9e",
+    "data/performance.qvd": "fced1cc8a93d25e5fe81a834e933b9f963f8c008375150b29573cfe9a79fbb81"
+  },
+  "categories": {
+    "documentaire": 8,
+    "kpi": 6,
+    "intermodules": 2,
+    "refus": 5
+  }
+}

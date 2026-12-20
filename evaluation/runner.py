@@ -25,7 +25,7 @@ from app import rag
 from app.chat import ChatRequest, chat
 from app.sources import DATA_DIR
 from evaluation.controles import CASES, check_proofs, failures, validate_cases
-from evaluation.juge import JUDGE_OPTIONS, JUDGE_TIMEOUT, build_metrics
+from evaluation.juge import DEFAULT_JUDGE_TIMEOUT, EMBEDDING_TIMEOUT, JUDGE_OPTIONS, build_metrics
 
 OUTPUT = rag.ROOT / "artifacts" / "evaluation"
 THRESHOLDS = (0.45, 0.60, 0.70)
@@ -99,7 +99,7 @@ def run_chat(cases, store, top_k, threshold):
     return rows
 
 
-async def score_documents(rows, metrics, paired_ids):
+async def score_documents(rows, metrics, paired_ids, checkpoint=None):
     for row in rows:
         if row["categorie"] != "documentaire":
             row["non_admissible"] = dict.fromkeys(EXPECTED_METRICS, "parcours non documentaire")
@@ -131,6 +131,7 @@ async def score_documents(rows, metrics, paired_ids):
                     else "pas de réponse étayée dans les deux configurations"
                 )
                 continue
+            print(f"{row['id']} · {key}", flush=True)
             try:
                 score = float((await metric.ascore(**arguments[key])).value)
                 if not isfinite(score):
@@ -140,6 +141,8 @@ async def score_documents(rows, metrics, paired_ids):
                 row["erreurs"][key] = f"{type(error).__name__}: {error}"
         row["latence_ragas_s"] = perf_counter() - start
         print(f"{row['id']} {row['ragas']} {row['erreurs']}", flush=True)
+        if checkpoint is not None:
+            write_json(checkpoint, rows)
 
 
 def comparable_docs(rows):
@@ -218,7 +221,7 @@ def prepare_index(parent):
     embeddings = rag.SearchEmbeddings(
         model=rag.EMBEDDING_MODEL,
         base_url="http://127.0.0.1:11434",
-        client_kwargs={"timeout": JUDGE_TIMEOUT},
+        client_kwargs={"timeout": EMBEDDING_TIMEOUT},
     )
     # Reconstruit depuis les Markdown mesurés, y compris après une modification du corpus.
     index = parent / "index"
@@ -231,15 +234,23 @@ def main():
     parser.add_argument("--top-k", nargs=2, type=int, default=(3, 5))
     parser.add_argument("--juge", default=rag.CHAT_MODEL)
     parser.add_argument(
+        "--judge-timeout",
+        type=int,
+        default=DEFAULT_JUDGE_TIMEOUT,
+        help="Délai de lecture en secondes par génération du juge Ollama.",
+    )
+    parser.add_argument(
         "--ct", action="store_true", help="Évaluer au seuil applicatif, sans le réajuster"
     )
     args = parser.parse_args()
+    if args.judge_timeout <= 0:
+        parser.error("Le délai du juge doit être strictement positif.")
     if min(args.top_k) < 1 or len(set(args.top_k)) != 2:
         parser.error("Indiquez deux valeurs de top_k positives et distinctes.")
 
     if args.ct:
         os.environ["ONMT_OLLAMA_URL"] = "http://127.0.0.1:11434"
-    client = Client(host="http://127.0.0.1:11434", timeout=JUDGE_TIMEOUT)
+    client = Client(host="http://127.0.0.1:11434", timeout=45.0)
     models = {model.model: model.digest for model in client.list().models}
     required = {rag.CHAT_MODEL, rag.EMBEDDING_MODEL, args.juge}
     if missing := required - models.keys():
@@ -275,7 +286,8 @@ def main():
         "modele_chat": rag.CHAT_MODEL,
         "modele_embeddings": rag.EMBEDDING_MODEL,
         "juge_options": JUDGE_OPTIONS,
-        "delai_juge_s": JUDGE_TIMEOUT,
+        "delai_juge_s": args.judge_timeout,
+        "delai_embeddings_s": EMBEDDING_TIMEOUT,
         "pertinence_questions": 1,
         "ragas": version("ragas"),
         "mlflow": version("mlflow"),
@@ -302,10 +314,11 @@ def main():
         evaluations.append(run_chat(evaluation, store, top_k, threshold))
         write_json(batch / f"chat_{top_k}.json", evaluations[-1])
     paired_docs = comparable_docs(evaluations[0]) & comparable_docs(evaluations[1])
-    metrics = build_metrics(args.juge)
+    print(f"Juge Ollama séquentiel · délai par appel {args.judge_timeout} s", flush=True)
+    metrics = build_metrics(args.juge, timeout=args.judge_timeout)
     for top_k, rows in zip(args.top_k, evaluations, strict=True):
         print(f"RAGAS top_k={top_k}", flush=True)
-        asyncio.run(score_documents(rows, metrics, paired_docs))
+        asyncio.run(score_documents(rows, metrics, paired_docs, batch / f"chat_{top_k}.json"))
         write_json(batch / f"chat_{top_k}.json", rows)
     paired_scores = {
         name: {row["id"] for row in evaluations[0] if row["ragas"][name] is not None}
