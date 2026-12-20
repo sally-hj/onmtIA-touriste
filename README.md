@@ -1060,9 +1060,32 @@ Gate. Une relance ou une autre branche ne permet aucune livraison.
 La comparaison stricte dans Bash complète les
 [comparaisons GitHub insensibles à la casse](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions).
 
-**Point bloquant avant toute livraison.** Sur le Mac, `deployment/smoke.py`
-échoue sur « Comment calcule-t-on la croissance des ATI ? ». Le fragment
-`formules.md#croissance` est retrouvé, mais la réponse est un refus sans
-citation sur `2533e77` comme après formatage. Le contrôle reste obligatoire
-dans `deployment/test-local.sh` avant publication. Les preuves locales sont
-dans `artifacts/phase8-1/` (hors Git).
+**Historique du smoke test.** En phase 8.1, la question sur la croissance
+des ATI échouait malgré un extrait pertinent. La phase 8.2 traite la sortie
+JSON tronquée et le smoke test passe sur le Mac. Il reste obligatoire
+dans `deployment/test-local.sh` avant publication.
+
+## Phase 8.2 · Évaluation continue du RAG
+
+Depuis la racine avec Python 3.12, les QVD du dépôt et une instance
+Ollama locale sur `127.0.0.1:11434`. Vérifier avec `ollama list` la
+présence de `embeddinggemma:300m` et `qwen2.5:3b`. Utiliser `ollama pull`
+uniquement pour les modèles absents.
+
+```sh
+source .venv/bin/activate
+python -m pip install -r requirements-eval.txt
+python -m evaluation.controles
+python -m evaluation.runner --ct --top-k 3 5
+mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5001
+```
+
+Le premier contrôle fonctionne sans Ollama avec `requirements.txt`. La
+campagne réelle reconstruit son index par lot dans `artifacts/ct/` et
+ajoute deux runs à **ONMT IA Touriste - CT 8.2** dans [MLflow local](http://127.0.0.1:5001).
+Conserver ensemble `mlflow.db` et `mlruns/`. Les modèles restent préentraînés.
+
+Sur PR, le workflow **Évaluation continue du RAG** lance uniquement le
+contrôle rapide. Dans Actions, cocher `campagne` au lancement manuel
+pour ajouter le passage RAGAS réel. Aucun accès Azure dans ce workflow.
+Voir [résultats, seuils et captures](docs/phase8/evaluation-8.2.md).

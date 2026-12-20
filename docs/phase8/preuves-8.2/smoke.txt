@@ -1,0 +1,14 @@
+INFO:     Started server process [3541]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8032 (Press CTRL+C to quit)
+GET /health 200
+GET / sans identifiants 401
+GET / avec identifiants 200
+POST /chat documentaire 200 · formules.md#croissance
+POST /chat chiffré 200 · Agadir, 2025-07, tous marchés · 7065 arrivées · performance.qvd/ati
+POST /rapport.pdf 200 · Marrakech, France, août 2025 · 248684 octets
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [3541]
