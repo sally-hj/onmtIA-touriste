@@ -1,0 +1,5 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1797803340904,23,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:57546/health,21,0,9
+1797803341252,3,Documentaire,200,OK,Parcours 1-1,text,true,,1206,264,1,1,http://127.0.0.1:57546/chat,3,0,0
+1797803341260,11,Intermodules,200,OK,Parcours 1-1,text,true,,3009,307,1,1,http://127.0.0.1:57546/chat,11,0,0
+1797803341276,119,PDF,200,OK,Parcours 1-1,text,true,,248877,356,1,1,http://127.0.0.1:57546/rapport.pdf,119,0,0
