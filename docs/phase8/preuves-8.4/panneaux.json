@@ -1,0 +1,200 @@
+{
+  "dashboard": "ONMT IA Touriste — Application Monitoring",
+  "start_utc": "2026-12-21T19:21:40Z",
+  "end_utc": "2026-12-21T19:24:50Z",
+  "step_seconds": 5,
+  "panels": [
+    {
+      "id": 1,
+      "titre": "État de l’API",
+      "serie": "État de l’API",
+      "unit": "short",
+      "min": 0.0,
+      "max": 1.0
+    },
+    {
+      "id": 2,
+      "titre": "Requêtes HTTP",
+      "serie": "Requêtes HTTP",
+      "unit": "short",
+      "min": 10.0,
+      "max": 48.0
+    },
+    {
+      "id": 3,
+      "titre": "Documentaire",
+      "serie": "Documentaire",
+      "unit": "short",
+      "min": 0.0,
+      "max": 5.0
+    },
+    {
+      "id": 4,
+      "titre": "Analyse chiffrée",
+      "serie": "Analyse chiffrée",
+      "unit": "short",
+      "min": 0.0,
+      "max": 6.0
+    },
+    {
+      "id": 5,
+      "titre": "PDF générés",
+      "serie": "PDF générés",
+      "unit": "short",
+      "min": 0.0,
+      "max": 4.0
+    },
+    {
+      "id": 6,
+      "titre": "Erreurs HTTP",
+      "serie": "Erreurs HTTP",
+      "unit": "percentunit",
+      "min": 0.0,
+      "max": 0.13043478260869565
+    },
+    {
+      "id": 7,
+      "titre": "Trafic HTTP",
+      "serie": "Chat",
+      "unit": "reqps",
+      "min": 0.0,
+      "max": 0.19560379622559182
+    },
+    {
+      "id": 7,
+      "titre": "Trafic HTTP",
+      "serie": "PDF",
+      "unit": "reqps",
+      "min": 0.0,
+      "max": 0.054547438088657765
+    },
+    {
+      "id": 7,
+      "titre": "Trafic HTTP",
+      "serie": "Santé",
+      "unit": "reqps",
+      "min": 0.01818115704883459,
+      "max": 0.12728198414430142
+    },
+    {
+      "id": 8,
+      "titre": "Latence HTTP",
+      "serie": "Moyenne",
+      "unit": "s",
+      "min": 0.00024421850000067025,
+      "max": 3.9522187634285615
+    },
+    {
+      "id": 8,
+      "titre": "Latence HTTP",
+      "serie": "p95",
+      "unit": "s",
+      "min": 0.0009499999999999999,
+      "max": 12.197464397360195
+    },
+    {
+      "id": 9,
+      "titre": "Erreurs client et serveur",
+      "serie": "4xx",
+      "unit": "percentunit",
+      "min": 0.0,
+      "max": 0.7422115669669902
+    },
+    {
+      "id": 9,
+      "titre": "Erreurs client et serveur",
+      "serie": "5xx",
+      "unit": "percentunit",
+      "min": 0.0,
+      "max": 0.0
+    },
+    {
+      "id": 10,
+      "titre": "Moteur de réponse",
+      "serie": "RAG",
+      "unit": "s",
+      "min": 0.3589760419999948,
+      "max": 9.81460998350002
+    },
+    {
+      "id": 10,
+      "titre": "Moteur de réponse",
+      "serie": "KPI",
+      "unit": "s",
+      "min": 0.005166750000000775,
+      "max": 8.92622596199999
+    },
+    {
+      "id": 11,
+      "titre": "Génération Ollama",
+      "serie": "Moyenne",
+      "unit": "s",
+      "min": 8.893509338000001,
+      "max": 9.680746544999977
+    },
+    {
+      "id": 11,
+      "titre": "Génération Ollama",
+      "serie": "p95",
+      "unit": "s",
+      "min": 9.75,
+      "max": 9.75
+    },
+    {
+      "id": 12,
+      "titre": "Rendu PDF",
+      "serie": "Moyenne",
+      "unit": "s",
+      "min": 0.09806587499999371,
+      "max": 0.11872695900001418
+    },
+    {
+      "id": 12,
+      "titre": "Rendu PDF",
+      "serie": "p95",
+      "unit": "s",
+      "min": 0.22749999999999998,
+      "max": 0.2425
+    },
+    {
+      "id": 13,
+      "titre": "Décisions du chat",
+      "serie": "Refus",
+      "unit": "short",
+      "min": 0.0,
+      "max": 1.0
+    },
+    {
+      "id": 13,
+      "titre": "Décisions du chat",
+      "serie": "Précisions",
+      "unit": "short",
+      "min": 0.0,
+      "max": 1.0
+    },
+    {
+      "id": 13,
+      "titre": "Décisions du chat",
+      "serie": "Replis",
+      "unit": "short",
+      "min": 0.0,
+      "max": 8.0
+    },
+    {
+      "id": 14,
+      "titre": "CPU de FastAPI",
+      "serie": "CPU",
+      "unit": "percentunit",
+      "min": 0.0014543339150669087,
+      "max": 0.01345552403811187
+    },
+    {
+      "id": 15,
+      "titre": "Mémoire de FastAPI",
+      "serie": "RSS",
+      "unit": "bytes",
+      "min": 151875584.0,
+      "max": 223531008.0
+    }
+  ]
+}

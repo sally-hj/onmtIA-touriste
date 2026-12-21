@@ -1,0 +1,62 @@
+# Séries de test isolées. Aucun envoi vers la base Prometheus.
+rule_files:
+  - alerts.yml
+evaluation_interval: 5s
+tests:
+  - name: Défaillances et lenteur soutenue
+    interval: 5s
+    input_series:
+      - series: 'up{job="onmt"}'
+        values: '0x40'
+      - series: 'onmt_http_requests_total{job="onmt",route="/chat",classe="4xx"}'
+        values: '0+1x40'
+      - series: 'onmt_http_requests_total{job="onmt",route="/chat",classe="5xx"}'
+        values: '0+1x40'
+      - series: 'onmt_pdf_duration_seconds_count{job="onmt",issue="erreur"}'
+        values: '0+1x40'
+      - series: 'onmt_chat_duration_seconds_count{job="onmt"}'
+        values: '0+1x40'
+      - series: 'onmt_chat_duration_seconds_bucket{job="onmt",le="30"}'
+        values: '0x40'
+      - series: 'onmt_chat_duration_seconds_bucket{job="onmt",le="45"}'
+        values: '0+1x40'
+      - series: 'onmt_chat_duration_seconds_bucket{job="onmt",le="+Inf"}'
+        values: '0+1x40'
+    promql_expr_test:
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 2m
+        exp_samples:
+          - labels: '{alertname="OnmtApiIndisponible"}'
+            value: 1
+          - labels: '{alertname="OnmtRequetesInvalides"}'
+            value: 1
+          - labels: '{alertname="OnmtErreursServeur"}'
+            value: 1
+          - labels: '{alertname="OnmtChatLent"}'
+            value: 1
+          - labels: '{alertname="OnmtEchecPdf"}'
+            value: 1
+  - name: Incident bref et faible volume
+    interval: 5s
+    input_series:
+      - series: 'up{job="onmt"}'
+        values: '1 0 0 1x40'
+      - series: 'onmt_http_requests_total{job="onmt",route="/chat",classe="4xx"}'
+        values: '0 2x40'
+      - series: 'onmt_http_requests_total{job="onmt",route="/chat",classe="5xx"}'
+        values: '0 1x40'
+      - series: 'onmt_chat_duration_seconds_count{job="onmt"}'
+        values: '0 3x40'
+      - series: 'onmt_chat_duration_seconds_bucket{job="onmt",le="30"}'
+        values: '0x40'
+      - series: 'onmt_chat_duration_seconds_bucket{job="onmt",le="45"}'
+        values: '0 3x40'
+      - series: 'onmt_chat_duration_seconds_bucket{job="onmt",le="+Inf"}'
+        values: '0 3x40'
+    promql_expr_test:
+      - expr: 'ALERTS{alertstate="firing"}'
+        eval_time: 10s
+        exp_samples: []
+      - expr: 'ALERTS{alertstate="firing"}'
+        eval_time: 2m
+        exp_samples: []

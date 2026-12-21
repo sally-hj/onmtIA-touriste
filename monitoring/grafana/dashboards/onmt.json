@@ -1,0 +1,1315 @@
+{
+  "uid": "onmt-app",
+  "title": "ONMT IA Touriste — Application Monitoring",
+  "description": "FastAPI • Collecte toutes les 5 s • Compteurs depuis le démarrage et durées glissantes sur 1 min",
+  "tags": [
+    "ONMT",
+    "FastAPI",
+    "Ollama"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "timezone": "utc",
+  "time": {
+    "from": "now-10m",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m"
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "État de l’API",
+      "description": "Disponibilité du point de collecte FastAPI. Vérifier /health pour distinguer une panne d’une perte de connectivité.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "État de l’API",
+          "expr": "up{job=\"onmt\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#39D7AC"
+          },
+          "noValue": "—",
+          "min": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Indisponible",
+                  "color": "#FF7E86"
+                },
+                "1": {
+                  "text": "En ligne",
+                  "color": "#39D7AC"
+                }
+              }
+            }
+          ],
+          "max": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "text": {
+          "valueSize": 26
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Requêtes HTTP",
+      "description": "Depuis le démarrage de FastAPI, hors /metrics.",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Requêtes HTTP",
+          "expr": "sum(onmt_http_requests_total{job=\"onmt\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#6EE2E9"
+          },
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "text": {
+          "valueSize": 32
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Documentaire",
+      "description": "Demandes routées vers le RAG, refus compris.",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Documentaire",
+          "expr": "sum(onmt_chat_responses_total{job=\"onmt\",parcours=\"documentaire\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#72AEFF"
+          },
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "text": {
+          "valueSize": 32
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Analyse chiffrée",
+      "description": "Demandes routées vers le moteur Python, clarifications comprises.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Analyse chiffrée",
+          "expr": "sum(onmt_chat_responses_total{job=\"onmt\",parcours=\"chiffree\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FFC66B"
+          },
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "text": {
+          "valueSize": 32
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "PDF générés",
+      "description": "Rendus terminés avec succès depuis le démarrage.",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "PDF générés",
+          "expr": "sum(onmt_pdf_duration_seconds_count{job=\"onmt\",issue=\"succes\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#CE9EFF"
+          },
+          "noValue": "—",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "text": {
+          "valueSize": 32
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Erreurs HTTP",
+      "description": "Part cumulée des statuts 4xx et 5xx. Une absence de trafic ne donne pas de pourcentage.",
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Erreurs HTTP",
+          "expr": "sum(onmt_http_requests_total{job=\"onmt\",classe=~\"[45]xx\"}) / sum(onmt_http_requests_total{job=\"onmt\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "—",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#39D7AC",
+                "value": null
+              },
+              {
+                "color": "#FFC66B",
+                "value": 0.01
+              },
+              {
+                "color": "#FF7E86",
+                "value": 0.05
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "horizontal",
+        "textMode": "value",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "text": {
+          "valueSize": 32
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Trafic HTTP",
+      "description": "Requêtes par seconde sur une minute. La collecte est exclue.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Chat",
+          "expr": "sum(rate(onmt_http_requests_total{job=\"onmt\",route=\"/chat\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "legendFormat": "PDF",
+          "expr": "sum(rate(onmt_http_requests_total{job=\"onmt\",route=\"/rapport.pdf\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Santé",
+          "expr": "sum(rate(onmt_http_requests_total{job=\"onmt\",route=\"/health\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#39D7AC"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PDF"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#CE9EFF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Santé"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6EE2E9"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Latence HTTP",
+      "description": "Durée côté serveur sur une minute. Le p95 est une estimation par histogramme.",
+      "gridPos": {
+        "x": 8,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Moyenne",
+          "expr": "sum(rate(onmt_http_duration_seconds_sum{job=\"onmt\"}[1m])) / sum(rate(onmt_http_duration_seconds_count{job=\"onmt\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "legendFormat": "p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(onmt_http_duration_seconds_bucket{job=\"onmt\"}[1m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#39D7AC"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FFC66B"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Erreurs client et serveur",
+      "description": "Proportion des requêtes sur une minute, ventilée par classe HTTP.",
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "4xx",
+          "expr": "sum(rate(onmt_http_requests_total{job=\"onmt\",classe=\"4xx\"}[1m])) / sum(rate(onmt_http_requests_total{job=\"onmt\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "legendFormat": "5xx",
+          "expr": "sum(rate(onmt_http_requests_total{job=\"onmt\",classe=\"5xx\"}[1m])) / sum(rate(onmt_http_requests_total{job=\"onmt\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FFC66B"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "max": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF7E86"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Moteur de réponse",
+      "description": "Durées moyennes sur une minute, de la question validée au résultat du moteur. Le rendu des graphiques est exclu.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "RAG",
+          "expr": "sum(rate(onmt_chat_duration_seconds_sum{job=\"onmt\",parcours=\"documentaire\"}[1m])) / sum(rate(onmt_chat_duration_seconds_count{job=\"onmt\",parcours=\"documentaire\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "legendFormat": "KPI",
+          "expr": "sum(rate(onmt_chat_duration_seconds_sum{job=\"onmt\",parcours=\"chiffree\"}[1m])) / sum(rate(onmt_chat_duration_seconds_count{job=\"onmt\",parcours=\"chiffree\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#72AEFF"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "KPI"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FFC66B"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Génération Ollama",
+      "description": "Durée par appel réel au modèle de texte, tentatives et erreurs comprises. Les embeddings sont exclus.",
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Moyenne",
+          "expr": "sum(rate(onmt_ollama_duration_seconds_sum{job=\"onmt\"}[1m])) / sum(rate(onmt_ollama_duration_seconds_count{job=\"onmt\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "legendFormat": "p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(onmt_ollama_duration_seconds_bucket{job=\"onmt\"}[1m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#39D7AC"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#CE9EFF"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Rendu PDF",
+      "description": "Du début à la fin du rendu des octets, hors calcul KPI et transfert. Fenêtre de 60 secondes.",
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Moyenne",
+          "expr": "sum(rate(onmt_pdf_duration_seconds_sum{job=\"onmt\",issue=\"succes\"}[1m])) / sum(rate(onmt_pdf_duration_seconds_count{job=\"onmt\",issue=\"succes\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "legendFormat": "p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(onmt_pdf_duration_seconds_bucket{job=\"onmt\",issue=\"succes\"}[1m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#CE9EFF"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FFC66B"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Décisions du chat",
+      "description": "Cumuls depuis le démarrage. Un repli peut coexister avec une réponse correcte.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Refus",
+          "expr": "sum(onmt_chat_responses_total{job=\"onmt\",statut=\"refus\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Précisions",
+          "expr": "sum(onmt_chat_responses_total{job=\"onmt\",statut=\"clarification\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Replis",
+          "expr": "sum(onmt_chat_fallbacks_total{job=\"onmt\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FF7E86"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Précisions"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FFC66B"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Replis"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#39D7AC"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "title": "CPU de FastAPI",
+      "description": "Temps CPU du processus Python par seconde sur une minute. 100 % correspond à un cœur.",
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "CPU",
+          "expr": "rate(process_cpu_seconds_total{job=\"onmt\"}[1m])",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#6EE2E9"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            },
+            "axisSoftMax": 0.01
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Mémoire de FastAPI",
+      "description": "Mémoire résidente du processus Python, mesurée sur Linux. Ollama est exclu.",
+      "gridPos": {
+        "x": 16,
+        "y": 20,
+        "w": 8,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "onmt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "RSS",
+          "expr": "process_resident_memory_bytes{job=\"onmt\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onmt-prom"
+          },
+          "editorMode": "code",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#72AEFF"
+          },
+          "noValue": "—",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
+            "axisColorMode": "text",
+            "axisPlacement": "auto",
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}
