@@ -1,0 +1,46 @@
+groups:
+  - name: onmt
+    rules:
+      - alert: OnmtApiIndisponible
+        expr: up{job="onmt"} == 0 or absent(up{job="onmt"})
+        for: 20s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Collecte FastAPI indisponible depuis 20 s"
+          description: "Vérifier /health, le conteneur api et le réseau Docker."
+      - alert: OnmtErreursServeur
+        expr: |
+          sum(increase(onmt_http_requests_total{job="onmt",classe="5xx"}[2m])) >= 2
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Au moins deux erreurs serveur sur deux minutes"
+          description: "Contrôler la disponibilité du modèle, de l’index et des QVD."
+      - alert: OnmtRequetesInvalides
+        expr: |
+          sum(increase(onmt_http_requests_total{job="onmt",route="/chat",classe="4xx"}[1m])) >= 5
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Au moins cinq erreurs client sur le chat en une minute"
+          description: "Vérifier le format des demandes, les accès et le quota."
+      - alert: OnmtChatLent
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(onmt_chat_duration_seconds_bucket{job="onmt"}[5m]))) > 30
+          and sum(increase(onmt_chat_duration_seconds_count{job="onmt"}[5m])) >= 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 du moteur de chat supérieur à 30 s"
+          description: "Comparer la durée de génération Ollama et les parcours documentaires et chiffrés."
+      - alert: OnmtEchecPdf
+        expr: increase(onmt_pdf_duration_seconds_count{job="onmt",issue="erreur"}[2m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Échec du rendu PDF"
+          description: "Vérifier les journaux FastAPI et les polices du conteneur."

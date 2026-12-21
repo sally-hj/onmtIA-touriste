@@ -1171,3 +1171,31 @@ affiché. Une réponse DMS marquée `repli` restitue la formule citée depuis
 le corpus lorsque Qwen a renvoyé des citations valides avec un texte vide.
 Le workflow signale alors ce repli. Le contrôle des refus reste bloquant.
 Voir les [preuves avant et après correction](docs/phase8/preuves-8.3/github-50688356232/README.md).
+
+## Phase 8.4 — Supervision locale
+
+Docker Desktop, Python 3.12 dans `.venv`, Java et JMeter 5.6.3 sont requis pour
+rejouer la campagne. Vérifier que `embeddinggemma:300m` et `qwen2.5:3b`
+sont déjà dans `~/.ollama/models` (voir les commandes `ollama pull` plus haut).
+Depuis la racine du projet, lancer la pile indépendante de la démo Azure.
+
+```sh
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+docker compose -f monitoring/compose.yaml up -d --build --wait --wait-timeout 180
+curl -fsS http://127.0.0.1:8084/health
+export JMETER_HOME="$HOME/Downloads/apache-jmeter"
+# Laisser passer deux collectes Prometheus.
+sleep 10
+python -m monitoring.traffic
+```
+
+Ouvrir [Grafana](http://127.0.0.1:3000/d/onmt-app/),
+[Prometheus](http://127.0.0.1:9090/targets) et
+[les métriques FastAPI](http://127.0.0.1:8084/metrics).
+Le [guide de supervision](docs/phase8/monitoring-8.4.md) contient le schéma, les alertes,
+les captures et les résultats. Pour arrêter en conservant les volumes, utiliser
+
+```sh
+docker compose -f monitoring/compose.yaml down
+```
