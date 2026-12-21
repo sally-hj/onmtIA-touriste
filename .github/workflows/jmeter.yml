@@ -43,11 +43,29 @@ jobs:
           echo "JMETER_HOME=$RUNNER_TEMP/apache-jmeter-5.6.3" >> "$GITHUB_ENV"
       - name: Préparer Ollama sur le runner uniquement
         if: matrix.profil == 'ollama'
+        shell: bash
         run: |
           docker run -d --name jmeter-ollama -p 127.0.0.1:11434:11434 \
             -e OLLAMA_NUM_PARALLEL=1 -e OLLAMA_MAX_LOADED_MODELS=2 \
             -e OLLAMA_KEEP_ALIVE=30m ollama/ollama:0.13.5
-          curl --fail --retry 12 --retry-connrefused --retry-delay 2 http://127.0.0.1:11434/api/tags
+          # Le port Docker peut accepter puis réinitialiser une connexion avant le démarrage de l'API.
+          for attempt in {1..30}; do
+            if [[ "$(docker inspect --format '{{.State.Running}}' jmeter-ollama)" != true ]]; then
+              echo "::error::Le conteneur Ollama est arrêté ou inaccessible."
+              exit 1
+            fi
+            if curl --noproxy '*' --fail --silent --show-error --connect-timeout 2 --max-time 4 \
+                http://127.0.0.1:11434/api/tags | jq -es 'length == 1 and (.[0].models | type == "array")' >/dev/null; then
+              echo "Ollama disponible à la tentative $attempt/30."
+              break
+            fi
+            if (( attempt == 30 )); then
+              echo "::error::Ollama indisponible après 30 tentatives."
+              exit 1
+            fi
+            echo "API Ollama indisponible ($attempt/30), nouvel essai dans 2 s."
+            sleep 2
+          done
           docker exec jmeter-ollama ollama pull embeddinggemma:300m
           docker exec jmeter-ollama ollama pull qwen2.5:3b
           docker exec jmeter-ollama ollama list
@@ -55,13 +73,21 @@ jobs:
         run: python -m load_tests.jmeter.runner ${{ matrix.profil }}
       - name: Conserver les modèles chargés et les durées Ollama sans contenu des requêtes
         if: ${{ !cancelled() && matrix.profil == 'ollama' }}
+        shell: bash
         run: |
           mkdir -p artifacts/jmeter
           docker exec jmeter-ollama ollama ps | tee artifacts/jmeter/ollama-ps.txt
           docker logs jmeter-ollama 2>&1 | awk '/\[GIN\].*\/api\/(chat|embed)/' > artifacts/jmeter/ollama-http.log
-          if grep -q 'repli DMS=True' artifacts/jmeter/*/ollama/fastapi.log; then
-            echo "::warning::Qwen a cité la formule sans rédiger de texte. Voir les replis documentaires dans fastapi.log."
-          fi
+          for log in artifacts/jmeter/*/ollama/fastapi.log; do
+            if [[ -f "$log" ]] && grep -q 'repli DMS=True' "$log"; then
+              echo "::warning::Qwen a cité la formule sans rédiger de texte. Voir les replis documentaires dans fastapi.log."
+            fi
+          done
+      - name: Archiver les journaux complets du conteneur Ollama en cas d’échec
+        if: ${{ failure() && matrix.profil == 'ollama' }}
+        run: |
+          mkdir -p artifacts/jmeter
+          docker logs --timestamps jmeter-ollama > artifacts/jmeter/ollama-complet.log 2>&1
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
