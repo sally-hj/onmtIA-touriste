@@ -2,7 +2,7 @@
 
 **Assistant multilingue d’analyse touristique · Prototype académique · Données synthétiques**
 
-[Accéder à la démonstration Azure](https://ca-onmt-ai.salmonrock-aeb5bbd5.francecentral.azurecontainerapps.io/) · [Bilan de qualification](docs/phase8/qualification-8.5/Bilan-qualification.pdf) · [Rapport touristique exemple](docs/soutenance/rapport-touristique.pdf)
+[Accéder à la démonstration Azure](https://ca-onmt-ai.salmonrock-aeb5bbd5.francecentral.azurecontainerapps.io/) · [Rapport final PDF](docs/soutenance/phase-8.6/Rapport_Final_ONMT_IA_Touriste.pdf) · [Rapport Word](docs/soutenance/phase-8.6/Rapport_Final_ONMT_IA_Touriste.docx) · [Rapport touristique exemple](docs/soutenance/rapport-touristique.pdf)
 
 ## Quel problème résout l’assistant ?
 
@@ -21,11 +21,13 @@ Captures locales de la phase 8.1, agrandissables par clic. Chaque parcours conse
 
 Utiliser le lien HTTPS ci-dessus et les identifiants de démonstration transmis séparément. Une première ouverture peut prendre du temps après l’arrêt des répliques. En cas de réponse HTTP 429, attendre une minute. La limite de 12 requêtes POST par minute est partagée par les utilisateurs de la réplique. Ne saisir aucune donnée personnelle.
 
-Au contrôle du 22 décembre 2026, la révision publique était `ca-onmt-ai--s9481ef1d-29-1`. Certaines fonctions présentées ici appartiennent au candidat plus récent. La validation Azure de ce candidat reste à réaliser.
+**Version finale du 22 décembre 2026.** Green `ca-onmt-ai--s31e50e24-59-1` reçoit 100 % du trafic. Blue `ca-onmt-ai--s9481ef1d-29-1` demeure active à 0 %. Les deux révisions étaient saines lors de la dernière lecture à 20 h 22 UTC. Le rapport de phase 8.6 remplace celui de phase 7, conservé comme archive.
+
+[Démo de cinq minutes](docs/soutenance/phase-8.6/Demo_5_minutes.md) · [Bascule et rollback](docs/soutenance/phase-8.6/Bascule_et_rollback.md) · [Figures haute résolution](docs/soutenance/phase-8.6/figures/) · [Preuves](docs/soutenance/phase-8.6/preuves/)
 
 ### Questions à essayer
 
-Les [douze questions de recette](docs/phase8/qualification-8.5/parcours.jsonl) ont été vérifiées avec Ollama sur GitHub Actions. Les six variantes suivantes donnent **1 261 arrivées** en août 2025 pour Marrakech et le marché France, champ `ati` de `performance.qvd`.
+Les [douze questions de recette](docs/soutenance/phase-8.6/preuves/green.txt) ont été vérifiées sur Green depuis GitHub Actions. Les six variantes suivantes donnent **1 261 arrivées** en août 2025 pour Marrakech et le marché France, champ `ati` de `performance.qvd`.
 
 | Langue | Question vérifiée |
 | --- | --- |
@@ -97,28 +99,31 @@ flowchart TD
   J --> K[Blue 100 % · Green 0 %]
   K --> L[Recette HTTPS sur Green]
   L --> N[CM · Prometheus et Grafana temporaires]
-  N --> O[Arrêt pour décision humaine]
+  N --> O[Décision humaine]
+  O -->|Accord séparé| P[Green 100 % · Blue 0 %]
+  P --> Q[Contrôles du domaine principal]
 ```
 
 [Workflow principal](.github/workflows/qualite.yml) · [Évaluation](.github/workflows/ct.yml) · [JMeter](.github/workflows/jmeter.yml) · [Recette](.github/workflows/recette.yml)
 
-La CI sur PR exécute aussi les contrôles rapides de données et de performance. La campagne complète évalue des modèles préentraînés. Aucun poids du modèle n’est modifié. Une livraison requiert une exécution manuelle, la tête exacte de `main`, les preuves de ce même run et une activation explicite.
+La CI sur PR exécute aussi les contrôles rapides de données et de performance. La campagne complète évalue des modèles préentraînés. Aucun poids du modèle n’est modifié. Une livraison requiert une exécution manuelle, la tête exacte de `main`, les preuves de qualification du code livré et une activation explicite.
 
 ## Résultats et limites
 
-Le [run de qualification du 22 décembre 2026](https://github.com/sally-hj/onmtIA-touriste/actions/runs/51074046771) porte sur `f7f3e92` sous Linux amd64. La [CI de main après fusion](https://github.com/sally-hj/onmtIA-touriste/actions/runs/51092505709) a ensuite réussi sur `1ba0b7b`. Ces mesures ne représentent pas les temps de réponse Azure.
+Le [run 51103959547](https://github.com/sally-hj/onmtIA-touriste/actions/runs/51103959547) a qualifié et publié les images de `105e123` avant un échec de préparation de Chromium. Après correction, la [CI de main](https://github.com/sally-hj/onmtIA-touriste/actions/runs/51148554166) et la [livraison Green](https://github.com/sally-hj/onmtIA-touriste/actions/runs/51149132765) ont réussi sur `31e50e2`. Les images ont été relues par digest sans reconstruction. Les temps de performance ci-dessous sont ceux des runners, pas des mesures de charge Azure.
 
-| Contrôle | Observation |
+| Contexte | Observation |
 | --- | --- |
-| Python et web | 243 tests Python en CI et 4 dans le job CT, 12 tests web. Couverture des lignes Python de 96 %. |
-| [SonarQube PR 29](https://sonarcloud.io/dashboard?id=sally-hj_onmtIA-touriste&pullRequest=29) | Quality Gate réussi, 100 % du nouveau code couvert pour un seuil de 80 %. |
-| JMeter | 160 requêtes simulées et 16 avec Ollama, aucune erreur. p95 global du profil réel de 26,14 s. |
-| k6 | 201 requêtes simulées et 15 réelles, aucune erreur HTTP ou de contenu. |
-| Docker | Deux images Linux amd64, 2,623 Go au total. Authentification, chat, PDF et métriques vérifiés sur le runner. |
+| CI du SHA de livraison | 247 tests Python réussis, 4 ignorés et 12 tests web réussis. Couverture Python de 96 % et 99,31 % des lignes de chat.js. Les quatre tests du juge avaient réussi dans le job CT source. |
+| [SonarQube Cloud](https://sonarcloud.io/dashboard?id=sally-hj_onmtIA-touriste) | Quality Gate réussi. Mesures globales du 22 décembre sur main, couverture 96,1 %, duplication 0 %, sécurité C. Un signalement S8707 sur le répertoire de sortie du générateur reste à examiner. |
+| JMeter · 105e123 | 160 requêtes simulées et 16 avec Ollama, aucun échec. p95 global du profil réel de 21,976 s. |
+| k6 · 105e123 | 201 requêtes simulées et 15 réelles, aucune erreur HTTP ou de contenu. |
+| Recette Green | Six langues, citations, sélection chiffrée, comparaison, historique, graphiques, PDF et sonde Prometheus via Grafana validés. |
+| [URL principale après promotion](docs/soutenance/phase-8.6/preuves/bascule.txt) | Santé 200, accès 401 puis 200, citation formules.md#croissance, 7 065 arrivées à Agadir, PDF valide et métriques protégées. |
 
-[Résultats RAGAS et identifiants MLflow](docs/phase8/qualification-8.5/comparaison.json) · 21 cas par configuration, Qwen 2.5 3B comme juge et rédacteur.
+[Résultats RAGAS et identifiants MLflow](docs/soutenance/phase-8.6/preuves/comparaison.json) · 21 cas par configuration, Qwen 2.5 3B comme juge et rédacteur.
 
-| top_k | Fidélité | Pertinence | Précision des contextes | Citations | KPI | Refus attendus |
+| top_k | Fidélité | Pertinence | Précision des contextes | Citations | KPI | Abstentions attendues |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 3 | 0,667 | 0,623 | 0,979 | 3/8 | 8/8 | 5/5 |
 | 5 | 0,667 | 0,623 | 0,962 | 3/8 | 8/8 | 5/5 |
@@ -181,10 +186,12 @@ docker compose -f monitoring/compose.yaml down
 - La gestion Azure utilise OIDC. Les jetons ACR de publication et de lecture sont séparés et limités aux deux dépôts. Les secrets sont injectés côté serveur. Garder les identifiants hors des questions, journaux et captures.
 - Le [plan Blue-Green](docs/phase8/blue-green.md) fixe le trafic sur Blue avant de créer Green. Une URL de révision à 0 % reste accessible directement et exige une authentification. Une validation réussie ne transfère aucun trafic.
 - Avant bascule, un échec laisse Blue en service. Après bascule, un retour autorisé rétablit 100 % sur Blue, puis contrôle la santé, l’authentification et les preuves. Conserver les deux révisions et [les images de secours](deployment/rollback.json).
-- Pour la version distante, le runner prévoit une fenêtre courte de collecte HTTPS et un Grafana authentifié. Hors fenêtre, utiliser les métriques de plateforme pour ne pas maintenir une réplique éveillée.
+- Pour la version distante, le runner a utilisé une fenêtre courte de collecte HTTPS et un Grafana authentifié. Hors fenêtre, utiliser les métriques de plateforme pour ne pas maintenir une réplique éveillée.
 
 [Livrables de soutenance](docs/soutenance/) · [Historique technique des phases précédentes](https://github.com/sally-hj/onmtIA-touriste/blob/1ba0b7bc09a0652cc5b26976401a9f079aaf3dbd/README.md)
 
-### Reprise de la publication du 22 décembre
+### Historique de la reprise du 22 décembre
+
+Cette reprise est terminée. Ne pas la rejouer sur les deux révisions actives. Pour une intervention, suivre la [procédure à jour](docs/soutenance/phase-8.6/Bascule_et_rollback.md).
 
 Pour le [run 51103959547](https://github.com/sally-hj/onmtIA-touriste/actions/runs/51103959547), la préparation de Chromium a échoué après publication. La reprise manuelle `reprendre_51103959547` exige le SHA complet de main et le verrou autorisé. Elle vérifie les résultats de qualification, les deux digests des journaux et l’identité des fichiers Git depuis `105e123` hors README et workflow principal. Toute différence applicative bloque la reprise. La CI reste obligatoire. Le runner relit les images par digest avec le compte de lecture, sans reconstruction ni publication. La recette de Green reste obligatoire à 0 % de trafic.
