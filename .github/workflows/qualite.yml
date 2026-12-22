@@ -191,7 +191,7 @@ jobs:
       needs.qualite.result == 'success' &&
       needs.qualite.outputs.autorise == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 65
     environment: demo-azure
     concurrency:
       group: onmt-demo-azure
@@ -274,25 +274,31 @@ jobs:
           publish_image onmt-ia-touriste:phase6-interne onmt-ia-touriste api
           publish_image onmt-ollama:phase6 onmt-ollama ollama
 
-      - name: Déployer les deux digests dans la même réplique
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Préparer Chromium avant toute modification de révision
+        run: |
+          python -m pip install httpx==0.28.1 playwright==1.56.0
+          python -m playwright install chromium
+
+      - name: Fixer Blue à 100 % puis créer Green sans bascule
         id: release
         env:
           REGISTRY: ${{ steps.preflight.outputs.acr }}
           IMAGE_DIGEST: ${{ steps.publish.outputs.api }}
           OLLAMA_DIGEST: ${{ steps.publish.outputs.ollama }}
-          ENV_ID: ${{ steps.preflight.outputs.env_id }}
           GH_TOKEN: ${{ github.token }}
           AZURE_DEPLOY_ENABLED: ${{ vars.AZURE_DEPLOY_ENABLED }}
           DEPLOY_SHA: ${{ inputs.deploy_sha }}
           ACR_PULL_PASSWORD: ${{ secrets.ACR_PULL_PASSWORD }}
-          ONMT_DEMO_USER: ${{ secrets.ONMT_DEMO_USER }}
-          ONMT_DEMO_PASSWORD: ${{ secrets.ONMT_DEMO_PASSWORD }}
         run: |
           set -euo pipefail
           export REVISION_SUFFIX="s${GITHUB_SHA:0:8}-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           bash deployment/authorize.sh
           bash deployment/check-rollback.sh --candidate
-          python deployment/revision.py
+          unset ACR_PULL_PASSWORD
+          python -m deployment.revision
           echo "revision=${AZURE_CONTAINER_APP}--${REVISION_SUFFIX}" >> "$GITHUB_OUTPUT"
 
       - name: Vérifier la révision, la connexion, les deux chats et le PDF
@@ -311,9 +317,11 @@ jobs:
             sleep 5
           done
           [[ "$ready" == "$REVISION" ]]
-          host="$(az rest --method get --url "$resource" --query properties.configuration.ingress.fqdn -o tsv)"
-          [[ "$host" == ca-onmt-ai.salmonrock-aeb5bbd5.francecentral.azurecontainerapps.io ]]
+          host="$(python -m deployment.verify_revision --delivered)"
+          [[ "$host" == "$REVISION.salmonrock-aeb5bbd5.francecentral.azurecontainerapps.io" ]]
           APP_URL="https://$host"
           python deployment/smoke.py "$APP_URL" --metrics
+          python -m deployment.green
+          bash deployment/observe-green.sh "$host"
           python -m deployment.verify_revision --delivered
-          printf 'URL %s\nCommit %s\nAPI %s\nOllama %s\nRévision %s\n' "$APP_URL" "$GITHUB_SHA" "$IMAGE_DIGEST" "$OLLAMA_DIGEST" "$REVISION" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Green %s · 0 %% de trafic public, Blue 100 %%\nCommit %s\nAPI %s\nOllama %s\nRévision %s\n' "$APP_URL" "$GITHUB_SHA" "$IMAGE_DIGEST" "$OLLAMA_DIGEST" "$REVISION" >> "$GITHUB_STEP_SUMMARY"

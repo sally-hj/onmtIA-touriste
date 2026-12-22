@@ -37,3 +37,8 @@ if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
     echo "acr=$acr" >> "$GITHUB_OUTPUT"
     echo "env_id=$env_id" >> "$GITHUB_OUTPUT"
 fi
+
+# Deux révisions simultanées de 4 vCPU au maximum.
+az rest --method get --url "https://management.azure.com${env_id}/usages?api-version=2025-01-01" |
+    jq -e '[.value[] | select(.name.value == "ManagedEnvironmentConsumptionCores")] |
+           length == 1 and (.[0].limit - .[0].currentValue >= 8)'
