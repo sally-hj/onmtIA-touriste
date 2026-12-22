@@ -10,6 +10,10 @@ on:
         description: "Qualification complète sans livraison quand le SHA est vide"
         type: boolean
         default: false
+      reprendre_51103959547:
+        description: "Reprendre uniquement les deux digests validés du run 51103959547"
+        type: boolean
+        default: false
       deploy_sha:
         description: "SHA complet de main autorisé pour Azure (vide pour ne rien déployer)"
         type: string
@@ -138,18 +142,21 @@ jobs:
 
   ct:
     needs: candidat
+    if: ${{ !inputs.reprendre_51103959547 }}
     uses: ./.github/workflows/ct.yml
     with:
       campagne: true
 
   jmeter:
     needs: candidat
+    if: ${{ !inputs.reprendre_51103959547 }}
     uses: ./.github/workflows/jmeter.yml
     with:
       complet: true
 
   recette:
     needs: candidat
+    if: ${{ !inputs.reprendre_51103959547 }}
     uses: ./.github/workflows/recette.yml
 
   preuves:
@@ -180,14 +187,66 @@ jobs:
     if: inputs.deploy_sha == ''
     uses: ./.github/workflows/validation-amd64.yml
 
+  reprise:
+    needs: candidat
+    if: inputs.reprendre_51103959547 && inputs.deploy_sha != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      api: ${{ steps.source.outputs.api }}
+      ollama: ${{ steps.source.outputs.ollama }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier la provenance des images et les preuves du run source
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: 105e123a3e96050a97ec465962bea407ce5799d7
+          SOURCE_RUN: '51103959547'
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          git diff --stat --exit-code --no-ext-diff --no-textconv "$SOURCE_SHA" "$GITHUB_SHA" -- . ':(exclude).github/workflows/qualite.yml' ':(exclude)README.md'
+          base="repos/$GITHUB_REPOSITORY/actions"
+          gh api "$base/runs/$SOURCE_RUN" | jq -e '
+            .head_sha == env.SOURCE_SHA and .head_branch == "main" and
+            .event == "workflow_dispatch" and .run_attempt == 1 and .conclusion == "failure"'
+          gh api "$base/runs/$SOURCE_RUN/jobs" | jq -e '
+            [.jobs[] | select(.conclusion == "success") | .name] as $ok |
+            (["qualite","candidat","ct / rapide","ct / ragas","recette / parcours","preuves",
+              "jmeter / jmeter (validation)","jmeter / jmeter (charge)",
+              "jmeter / jmeter (stress)","jmeter / jmeter (ollama)"] - $ok == []) and
+            any(.jobs[]; .id == 157857639886 and .head_sha == env.SOURCE_SHA and
+              any(.steps[]; .name == "Tester les images amd64 avant publication" and .conclusion == "success") and
+              any(.steps[]; .name == "Publier les deux images testées par SHA" and .conclusion == "success"))'
+          log_args=(api)
+          if [[ "$(gh api --help)" == *--allow-escape-sequences* ]]; then
+            log_args+=(--allow-escape-sequences)
+          fi
+          gh "${log_args[@]}" "$base/jobs/157857639886/logs" > "$RUNNER_TEMP/source.log"
+          verify_digest() {
+            local name="$1" digest="$2" key="$3"
+            grep -Fq "Z $name validé à $digest" "$RUNNER_TEMP/source.log"
+            echo "$key=$digest" >> "$GITHUB_OUTPUT"
+            echo "$name@$digest" >> "$GITHUB_STEP_SUMMARY"
+          }
+          verify_digest onmt-ia-touriste sha256:168408ea44adeee8573715642bd13f93ea3eeae4a74b69c57776bfaafb8723ef api
+          verify_digest onmt-ollama sha256:90323af7338aac63d08d9e7f849dece169db023fd4d752c073db42f86956da42 ollama
+
   deploiement:
-    needs: [qualite, preuves]
+    needs: [qualite, preuves, reprise]
     if: >-
-      github.event_name == 'workflow_dispatch' &&
+      github.event_name == 'workflow_dispatch' && !cancelled() &&
       github.ref == 'refs/heads/main' &&
       github.run_attempt == 1 &&
       vars.AZURE_DEPLOY_ENABLED == 'true' &&
-      needs.preuves.result == 'success' &&
+      ((inputs.reprendre_51103959547 && needs.reprise.result == 'success') ||
+       (!inputs.reprendre_51103959547 && needs.preuves.result == 'success')) &&
       needs.qualite.result == 'success' &&
       needs.qualite.outputs.autorise == 'true'
     runs-on: ubuntu-24.04  # Playwright 1.56 ne prend pas en charge Ubuntu 26.04.
@@ -251,6 +310,7 @@ jobs:
         run: bash deployment/check-rollback.sh
 
       - name: Tester les images amd64 avant publication
+        if: ${{ !inputs.reprendre_51103959547 }}
         run: bash deployment/test-local.sh --amd64
 
       - name: Conserver les preuves locales amd64
@@ -261,6 +321,7 @@ jobs:
           path: artifacts/images/
 
       - name: Publier les deux images testées par SHA
+        if: ${{ !inputs.reprendre_51103959547 }}
         id: publish
         env:
           REGISTRY: ${{ steps.preflight.outputs.acr }}
@@ -295,8 +356,8 @@ jobs:
         id: release
         env:
           REGISTRY: ${{ steps.preflight.outputs.acr }}
-          IMAGE_DIGEST: ${{ steps.publish.outputs.api }}
-          OLLAMA_DIGEST: ${{ steps.publish.outputs.ollama }}
+          IMAGE_DIGEST: ${{ needs.reprise.outputs.api || steps.publish.outputs.api }}
+          OLLAMA_DIGEST: ${{ needs.reprise.outputs.ollama || steps.publish.outputs.ollama }}
           GH_TOKEN: ${{ github.token }}
           AZURE_DEPLOY_ENABLED: ${{ vars.AZURE_DEPLOY_ENABLED }}
           DEPLOY_SHA: ${{ inputs.deploy_sha }}
@@ -313,8 +374,8 @@ jobs:
       - name: Vérifier la révision, la connexion, les deux chats et le PDF
         env:
           REVISION: ${{ steps.release.outputs.revision }}
-          IMAGE_DIGEST: ${{ steps.publish.outputs.api }}
-          OLLAMA_DIGEST: ${{ steps.publish.outputs.ollama }}
+          IMAGE_DIGEST: ${{ needs.reprise.outputs.api || steps.publish.outputs.api }}
+          OLLAMA_DIGEST: ${{ needs.reprise.outputs.ollama || steps.publish.outputs.ollama }}
           ONMT_DEMO_USER: ${{ secrets.ONMT_DEMO_USER }}
           ONMT_DEMO_PASSWORD: ${{ secrets.ONMT_DEMO_PASSWORD }}
         run: |
