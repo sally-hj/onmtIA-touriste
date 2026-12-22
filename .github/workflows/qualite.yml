@@ -190,7 +190,7 @@ jobs:
       needs.preuves.result == 'success' &&
       needs.qualite.result == 'success' &&
       needs.qualite.outputs.autorise == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.56 ne prend pas en charge Ubuntu 26.04.
     timeout-minutes: 65
     environment: demo-azure
     concurrency:
@@ -216,6 +216,23 @@ jobs:
           AZURE_DEPLOY_ENABLED: ${{ vars.AZURE_DEPLOY_ENABLED }}
           DEPLOY_SHA: ${{ inputs.deploy_sha }}
         run: bash deployment/authorize.sh
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Vérifier Chromium avant toute connexion Azure
+        run: |
+          python -m pip install httpx==0.28.1 playwright==1.56.0
+          python -m playwright install --with-deps --only-shell chromium
+          python - <<'PYTHON'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              page = browser.new_page()
+              page.set_content("<title>ONMT</title>")
+              assert page.title() == "ONMT"
+              browser.close()
+          PYTHON
 
       - name: Se connecter à Azure par OIDC
         uses: azure/login@v2
@@ -273,14 +290,6 @@ jobs:
           }
           publish_image onmt-ia-touriste:phase6-interne onmt-ia-touriste api
           publish_image onmt-ollama:phase6 onmt-ollama ollama
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Préparer Chromium avant toute modification de révision
-        run: |
-          python -m pip install httpx==0.28.1 playwright==1.56.0
-          python -m playwright install chromium
 
       - name: Fixer Blue à 100 % puis créer Green sans bascule
         id: release
