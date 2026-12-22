@@ -7,17 +7,38 @@ from base64 import b64encode
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
+    parser.add_argument(
+        "--metrics", action="store_true", help="Contrôler la collecte protégée depuis la phase 8.4"
+    )
     args = parser.parse_args()
     base = args.url.rstrip("/")
     parsed = urlsplit(base)
-    if parsed.scheme != "https" and parsed.hostname not in {"127.0.0.1", "localhost"}:
-        parser.error("Une URL distante doit utiliser HTTPS.")
+    local = parsed.hostname in {"127.0.0.1", "localhost"} and parsed.scheme in {"http", "https"}
+    if (
+        not local
+        and base != "https://ca-onmt-ai.salmonrock-aeb5bbd5.francecentral.azurecontainerapps.io"
+    ):
+        parser.error("Seules la démo ONMT HTTPS et la boucle locale sont autorisées.")
+    if (
+        parsed.username is not None
+        or parsed.query
+        or parsed.path
+        or parsed.fragment
+        or not __debug__
+    ):
+        parser.error("Origine seule et assertions actives requises.")
+    urlopen = build_opener(NoRedirect()).open
     encoded = b64encode(
         f"{os.environ['ONMT_DEMO_USER']}:{os.environ['ONMT_DEMO_PASSWORD']}".encode()
     ).decode()
@@ -93,6 +114,27 @@ def main():
         pdf = response.read()
         assert pdf.startswith(b"%PDF-") and pdf.rstrip().endswith(b"%%EOF")
     print(f"POST /rapport.pdf 200 · Marrakech, France, août 2025 · {len(pdf)} octets")
+
+    if args.metrics:
+        try:
+            urlopen(base + "/metrics", timeout=10).close()
+        except HTTPError as error:
+            if error.code != 401:
+                raise
+        else:
+            raise RuntimeError("Métriques accessibles sans authentification.")
+        with authenticated("/metrics") as response:
+            lines = response.read().decode().splitlines()
+            assert response.status == 200 and response.headers.get_content_type() == "text/plain"
+            for prefix in (
+                'onmt_chat_responses_total{parcours="documentaire",statut="ok"}',
+                'onmt_chat_responses_total{parcours="chiffree",statut="ok"}',
+                'onmt_pdf_duration_seconds_count{issue="succes"}',
+            ):
+                assert any(
+                    line.startswith(prefix + " ") and float(line.split()[-1]) >= 1 for line in lines
+                ), prefix
+        print("GET /metrics 401 puis 200 · documentaire, KPI et PDF observés")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 services:
   ollama:
-    image: onmt-ollama:phase6
+    image: ${ONMT_OLLAMA_IMAGE:-onmt-ollama:phase6}
     platform: linux/amd64
     pull_policy: never
     volumes: !reset []

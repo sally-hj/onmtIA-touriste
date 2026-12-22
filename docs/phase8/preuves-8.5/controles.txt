@@ -1,0 +1,23 @@
+All checks passed!
+All done! ✨ 🍰 ✨
+39 files would be left unchanged.
+actionlint 1.7.9 OK
+----------------------------------------------------
+TOTAL                   1430     53    96%
+Coverage XML written to file coverage.xml
+247 passed in 34.03s
+✔ la traduction indisponible laisse le français dans la citation seule (10.326375ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 541.034541
+----------|---------|----------|---------|---------|-------------------
+File      | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------|---------|----------|---------|---------|-------------------
+All files |   99.31 |    86.81 |     100 |   99.31 |
+ chat.js  |   99.31 |    86.81 |     100 |   99.31 | 436-438
+----------|---------|----------|---------|---------|-------------------

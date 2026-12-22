@@ -19,7 +19,8 @@ services:
       timeout: 5s
       retries: 30
   api:
-    image: onmt-ia-touriste:phase6-interne
+    image: ${ONMT_API_IMAGE:-onmt-ia-touriste:phase6-interne}
+    pull_policy: never
     platform: linux/amd64
     network_mode: service:ollama
     depends_on:

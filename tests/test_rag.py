@@ -328,3 +328,55 @@ def test_explicit_refusal_is_not_retried(excerpts):
     )
     assert answer("Question", excerpts, model, extractive=True)["statut"] == "refus"
     model.invoke.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Comment calcule-t-on la croissance des ATI ?",
+        "Quelle est la formule de croissance des arrivées ?",
+        "Comment calculer la croissance des arrivées touristiques internationales ?",
+    ],
+)
+def test_growth_empty_draft_returns_only_cited_original(question):
+    docs = {doc.id: doc for doc in read_corpus(rag.CORPUS_DIR)}
+    ids = ["formules.md#croissance", "glossaire.md#ati", "formules.md#totaux"]
+    hits = [{**docs[key].metadata, "texte": docs[key].page_content, "retenu": True} for key in ids]
+    model = Mock()
+    model.invoke.return_value = SimpleNamespace(
+        content=json.dumps({"reponse": "", "fragments": ids})
+    )
+    result = answer(question, hits, model, extractive=True)
+    assert result["statut"] == "ok" and result["statut_redaction"] == "repli"
+    assert result["citations"] == [docs[ids[0]].metadata]
+    assert result["reponse"] == docs[ids[0]].page_content.split("\n\n", 1)[1]
+    assert "100 ×" in result["reponse"]
+    model.invoke.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "case", ["absent", "altered", "unselected", "unknown", "filtered", "compound", "not_extractive"]
+)
+def test_growth_fallback_rejects_unverified_or_ambiguous(case):
+    question = "Comment calcule-t-on la croissance des ATI ?"
+    if case == "filtered":
+        question = "Comment calculer la croissance des ATI à Fès en 2025 ?"
+    if case == "compound":
+        question = "Comment calculer la croissance des ATI et les nuitées ?"
+    doc = next(d for d in read_corpus(rag.CORPUS_DIR) if d.id == "formules.md#croissance")
+    hits = [
+        {
+            **doc.metadata,
+            "texte": doc.page_content + ("!" if case == "altered" else ""),
+            "retenu": case != "unselected",
+        }
+    ]
+    ids = [] if case == "absent" else [doc.id]
+    if case == "unknown":
+        ids.append("source-inconnue")
+    model = Mock()
+    model.invoke.return_value = SimpleNamespace(
+        content=json.dumps({"reponse": "", "fragments": ids})
+    )
+    result = answer(question, hits, model, extractive=case != "not_extractive")
+    assert result["statut"] == "refus" and result["citations"] == []

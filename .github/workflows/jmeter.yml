@@ -1,6 +1,11 @@
 name: Performance locale avec JMeter
 
 on:
+  workflow_call:
+    inputs:
+      complet:
+        type: boolean
+        required: true
   pull_request:
   workflow_dispatch:
     inputs:

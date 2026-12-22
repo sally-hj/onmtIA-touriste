@@ -1,0 +1,17 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1797929030993,28,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:50576/health,26,0,13
+1797929031421,1868,Documentaire,200,OK,Parcours 1-1,text,true,,2462,264,1,1,http://127.0.0.1:50576/chat,1868,0,0
+1797929033310,1715,Intermodules,200,OK,Parcours 1-1,text,true,,3018,307,1,1,http://127.0.0.1:50576/chat,1715,0,0
+1797929035034,153,PDF,200,OK,Parcours 1-1,text,true,,248875,356,1,1,http://127.0.0.1:50576/rapport.pdf,153,0,0
+1797929035195,1,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:50576/health,1,0,0
+1797929035196,1851,Documentaire,200,OK,Parcours 1-1,text,true,,2462,264,1,1,http://127.0.0.1:50576/chat,1851,0,0
+1797929037051,1572,Intermodules,200,OK,Parcours 1-1,text,true,,3018,307,1,1,http://127.0.0.1:50576/chat,1572,0,0
+1797929038626,124,PDF,200,OK,Parcours 1-1,text,true,,248875,356,1,1,http://127.0.0.1:50576/rapport.pdf,123,0,0
+1797929038750,1,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:50576/health,1,0,0
+1797929038752,1839,Documentaire,200,OK,Parcours 1-1,text,true,,2462,264,1,1,http://127.0.0.1:50576/chat,1839,0,0
+1797929040596,1637,Intermodules,200,OK,Parcours 1-1,text,true,,3018,307,1,1,http://127.0.0.1:50576/chat,1637,0,0
+1797929042235,122,PDF,200,OK,Parcours 1-1,text,true,,248875,356,1,1,http://127.0.0.1:50576/rapport.pdf,122,0,0
+1797929042358,1,Sante,200,OK,Parcours 1-1,text,true,,140,173,1,1,http://127.0.0.1:50576/health,1,0,0
+1797929042359,1873,Documentaire,200,OK,Parcours 1-1,text,true,,2462,264,1,1,http://127.0.0.1:50576/chat,1873,0,0
+1797929044234,1616,Intermodules,200,OK,Parcours 1-1,text,true,,3018,307,1,1,http://127.0.0.1:50576/chat,1616,0,0
+1797929045854,164,PDF,200,OK,Parcours 1-1,text,true,,248875,356,1,1,http://127.0.0.1:50576/rapport.pdf,164,0,0

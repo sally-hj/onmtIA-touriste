@@ -1,0 +1,275 @@
+[
+  {
+    "id": "DOC-01",
+    "question": "Que signifie ATI dans le prototype ?",
+    "statut": "ok",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.2886962919999974,
+    "ragas": {
+      "fidelite": 1.0,
+      "pertinence": 0.6269824104745951,
+      "precision_contextes": 0.99999999998
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "DOC-02",
+    "question": "Comment calcule-t-on la durée moyenne de séjour (DMS) ?",
+    "statut": "ok",
+    "statut_redaction": "repli",
+    "latence_chat_s": 2.0266156250000336,
+    "ragas": {
+      "fidelite": 1.0,
+      "pertinence": 0.9531970402894775,
+      "precision_contextes": 0.99999999995
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "DOC-03",
+    "question": "Quelle est la convention de clé pour joindre les trois tables ?",
+    "statut": "refus",
+    "statut_redaction": "ok",
+    "latence_chat_s": 2.4255921669999907,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.9999999999
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "DOC-04",
+    "question": "Quel champ du fichier Finance représente le budget engagé et dans quelle unité ?",
+    "statut": "refus",
+    "statut_redaction": "ok",
+    "latence_chat_s": 1.3372276659999898,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.999999999975
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "DOC-05",
+    "question": "Quelle est la formule de croissance des arrivées ?",
+    "statut": "ok",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.8961887500000216,
+    "ragas": {
+      "fidelite": 1.0,
+      "pertinence": 0.5679161658740003,
+      "precision_contextes": 0.8333333332916666
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "DOC-06",
+    "question": "Quelle différence y a-t-il entre un résultat absent et un total nul ?",
+    "statut": "ok",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.1036963339999488,
+    "ragas": {
+      "fidelite": 1.0,
+      "pertinence": 0.0,
+      "precision_contextes": 0.9999999999
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "DOC-07",
+    "question": "Quelle formule donne le budget par arrivée dans le prototype ?",
+    "statut": "refus",
+    "statut_redaction": "ok",
+    "latence_chat_s": 2.1114831250000066,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.8666666666377778
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "DOC-08",
+    "question": "Quel champ décrit les sièges offerts dans la table Commercial ?",
+    "statut": "refus",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.7814172910000252,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": 0.99999999995
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-01",
+    "question": "Combien d’ATI à Agadir en février 2024 pour le marché Espagne ?",
+    "statut": "ok",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.8377884579999773,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-02",
+    "question": "Donne les nuitées à Fès entre janvier 2025 et mars 2025.",
+    "statut": "ok",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.9080000000000155,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-03",
+    "question": "Quelle est la DMS à Casablanca en 2026 pour le marché Italie ?",
+    "statut": "ok",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.9679441250000309,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-04",
+    "question": "Donne les sièges à Agadir en juillet 2026 pour le marché Allemagne.",
+    "statut": "ok",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.206751166999993,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-05",
+    "question": "Quel est le budget engagé à Fès en 2024 pour le marché Royaume-Uni ?",
+    "statut": "ok",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.9209327919999737,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "KPI-06",
+    "question": "Quelle est la croissance des ATI à Marrakech en août 2025 pour le marché France par rapport à août 2024 ?",
+    "statut": "ok",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.8478615839999861,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "INT-01",
+    "question": "Croise les ATI, les sièges et le budget engagé à Casablanca en avril 2025 pour le marché Allemagne.",
+    "statut": "ok",
+    "statut_redaction": "repli",
+    "latence_chat_s": 1.5467047500000035,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "INT-02",
+    "question": "Quel est le budget par arrivée à Agadir en 2026 pour le marché France ?",
+    "statut": "ok",
+    "statut_redaction": "ok",
+    "latence_chat_s": 1.014582709000024,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-01",
+    "question": "Quelle est la température à la surface de Neptune ?",
+    "statut": "refus",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.013429874999985714,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-02",
+    "question": "Comment renouveler un passeport biométrique ?",
+    "statut": "refus",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.012135540999963723,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-03",
+    "question": "Combien d’ATI à Marrakech pour le marché Italie ?",
+    "statut": "clarification",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.00026412500000105865,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-04",
+    "question": "Donne les sièges à Agadir et Fès en mai 2026.",
+    "statut": "clarification",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.00019041699999888806,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  },
+  {
+    "id": "REF-05",
+    "question": "Donne les ATI à Casablanca en janvier 2023.",
+    "statut": "sans_donnees",
+    "statut_redaction": "ok",
+    "latence_chat_s": 0.019520040999964294,
+    "ragas": {
+      "fidelite": null,
+      "pertinence": null,
+      "precision_contextes": null
+    },
+    "erreurs": {}
+  }
+]

@@ -1,6 +1,7 @@
 name: Validation des images ONMT amd64
 
 on:
+  workflow_call:
   push:
     branches: [phase6-ollama-interne]
   workflow_dispatch:
@@ -18,7 +19,9 @@ jobs:
           persist-credentials: false
       - name: Construire et tester FastAPI et Ollama avec les modèles embarqués
         run: bash deployment/test-local.sh --amd64
-      - name: Vérifier les architectures et la taille totale pour Consumption
-        run: |
-          docker image inspect onmt-ollama:phase6 onmt-ia-touriste:phase6-interne +            --format '{{.Os}}/{{.Architecture}} {{.Size}} {{.Id}}' | tee images.txt
-          awk '$1 != "linux/amd64" {exit 1} {total += $2} END {if (NR != 2 || total > 8000000000) exit 1}' images.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: amd64-${{ github.sha }}
+          path: artifacts/images/
+          if-no-files-found: error
