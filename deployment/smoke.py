@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 from base64 import b64encode
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
@@ -25,8 +26,13 @@ def main():
     base = args.url.rstrip("/")
     parsed = urlsplit(base)
     local = parsed.hostname in {"127.0.0.1", "localhost"} and parsed.scheme in {"http", "https"}
+    revision = os.getenv("REVISION", "")
+    green = re.fullmatch(r"ca-onmt-ai--s[a-f0-9]{8}-[0-9]+-1", revision) and base == (
+        f"https://{revision}.salmonrock-aeb5bbd5.francecentral.azurecontainerapps.io"
+    )
     if (
         not local
+        and not green
         and base != "https://ca-onmt-ai.salmonrock-aeb5bbd5.francecentral.azurecontainerapps.io"
     ):
         parser.error("Seules la démo ONMT HTTPS et la boucle locale sont autorisées.")

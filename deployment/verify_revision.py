@@ -18,28 +18,54 @@ def expected_images(pair):
     }
 
 
-def verify(app, revisions, expected):
-    config = app["configuration"]
-    (revision,) = [item for item in revisions if item["properties"]["active"]]
+def verify_state(revision, expected, weight):
     state = revision["properties"]
     template = state["template"]
     images = {item["name"]: item["image"] for item in template["containers"]}
     if not (
-        app["latestReadyRevisionName"]
-        == app["latestRevisionName"]
-        == revision["name"]
-        == expected["revision"]
-        and config["activeRevisionsMode"] == "Single"
-        and config["ingress"]["fqdn"] == HOST
-        and config["ingress"]["allowInsecure"] is False
+        revision["name"] == expected["revision"]
         and state["healthState"] == "Healthy"
-        and state["trafficWeight"] == 100
+        and state["trafficWeight"] == weight
         and template["scale"]["minReplicas"] == 0
         and template["scale"]["maxReplicas"] == 1
+        and len(template["containers"]) == 2
         and images == expected_images(expected)
     ):
-        raise ValueError("Révision, trafic, santé, HTTPS, limites ou digests inattendus")
-    print(revision["name"], state["healthState"], "100 %", images)
+        raise ValueError("Révision, trafic, santé, limites ou digests inattendus")
+
+
+def verify(app, revisions, expected, *, pinned=False):
+    config = app["configuration"]
+    ingress = config["ingress"]
+    active = [r for r in revisions if r["properties"]["active"]]
+    green = expected["revision"] != BASELINE["revision"]
+    mode = "Multiple" if pinned or green else "Single"
+    if not (
+        app["latestReadyRevisionName"] == app["latestRevisionName"] == expected["revision"]
+        and config["activeRevisionsMode"] == mode
+        and ingress["fqdn"] == HOST
+        and ingress["allowInsecure"] is False
+        and len(active) == 1 + int(green)
+    ):
+        raise ValueError("État Azure inattendu")
+    by_name = {r["name"]: r for r in active}
+    verify_state(by_name[BASELINE["revision"]], BASELINE if green else expected, 100)
+    if mode == "Multiple":
+        (rule,) = ingress["traffic"]
+        if (
+            rule.get("latestRevision")
+            or rule.get("revisionName") != BASELINE["revision"]
+            or rule["weight"] != 100
+        ):
+            raise ValueError("Le trafic doit rester fixé sur Blue")
+    if green:
+        candidate = by_name[expected["revision"]]
+        verify_state(candidate, expected, 0)
+        host = candidate["properties"]["fqdn"]
+        if host != expected["revision"] + "." + HOST.split(".", 1)[1]:
+            raise ValueError("Domaine de révision inattendu")
+        return host
+    return HOST
 
 
 def current():
@@ -82,4 +108,4 @@ if __name__ == "__main__":
     if args.refs:
         print(*expected_images(target).values(), sep="\n")
     else:
-        verify(*current(), target)
+        print(verify(*current(), target))

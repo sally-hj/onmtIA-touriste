@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+from time import sleep
 
 
 def image(name, digest):
@@ -52,41 +53,42 @@ def template():
     }
 
 
-def application():
-    pull_password = os.environ["ACR_PULL_PASSWORD"]
-    if not pull_password:
-        raise ValueError("Secret de lecture ACR absent")
-    user = os.environ["ONMT_DEMO_USER"]
-    password = os.environ["ONMT_DEMO_PASSWORD"]
-    if not user or ":" in user or len(password) < 16:
-        raise ValueError("Identifiants de démo absents ou invalides")
-    return {
-        "location": "francecentral",
-        "properties": {
-            "managedEnvironmentId": os.environ["ENV_ID"],
-            "workloadProfileName": "Consumption",
+def stage(patch, read):
+    from deployment.verify_revision import BASELINE, verify
+
+    verify(*read(), BASELINE)
+    candidate = template()
+    # Aucune nouvelle image tant que le routage explicite n’est pas confirmé.
+    patch(
+        {
             "configuration": {
-                "activeRevisionsMode": "Single",
-                "ingress": {"external": True, "targetPort": 8000, "allowInsecure": False},
-                "registries": [
-                    {
-                        "server": os.environ["REGISTRY"],
-                        "username": "onmt-pull",
-                        "passwordSecretRef": "acr-pull",
-                    }
-                ],
-                "secrets": [
-                    {"name": "acr-pull", "value": pull_password},
-                    {"name": "demo-user", "value": user},
-                    {"name": "demo-password", "value": password},
-                ],
-            },
-            "template": template(),
-        },
-    }
+                "activeRevisionsMode": "Multiple",
+                "ingress": {
+                    "traffic": [
+                        {
+                            "revisionName": BASELINE["revision"],
+                            "weight": 100,
+                            "latestRevision": False,
+                        }
+                    ]
+                },
+            }
+        }
+    )
+    for _ in range(30):
+        app, revisions = read()
+        if app.get("provisioningState") == "Failed":
+            raise RuntimeError("Azure a refusé la configuration de Blue")
+        if app.get("provisioningState") == "Succeeded":
+            verify(app, revisions, BASELINE, pinned=True)
+            break
+        sleep(4)
+    else:
+        raise TimeoutError("Épinglage de Blue non confirmé")
+    patch({"template": candidate})
 
 
-if __name__ == "__main__":
+def patch_properties(properties):
     resource = (
         f"/subscriptions/{os.environ['AZURE_SUBSCRIPTION_ID']}/resourceGroups/"
         "rg-onmt-ai/providers/Microsoft.App/containerApps/ca-onmt-ai"
@@ -96,7 +98,7 @@ if __name__ == "__main__":
             "az",
             "rest",
             "--method",
-            "put",
+            "patch",
             "--output",
             "none",
             "--url",
@@ -104,7 +106,14 @@ if __name__ == "__main__":
             "--body",
             "@-",
         ],
-        input=json.dumps(application()),
+        input=json.dumps({"properties": properties}),
         text=True,
         check=True,
     )
+
+
+if __name__ == "__main__":
+    from deployment.verify_revision import current
+
+    subprocess.run(["bash", "deployment/authorize.sh"], check=True)
+    stage(patch_properties, current)

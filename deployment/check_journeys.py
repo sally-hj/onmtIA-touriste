@@ -3,10 +3,7 @@
 import json
 import os
 
-from fastapi.testclient import TestClient
-
 from app.localisation import TEXT
-from app.main import app
 
 SELECTION = {
     "indicateur": "croise",
@@ -59,6 +56,10 @@ def check_language(client, language, labels):
 
 
 def main():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
     if os.getenv("ONMT_OLLAMA_URL") != "http://127.0.0.1:11434" or not __debug__:
         raise SystemExit("Activer les assertions et utiliser Ollama local sur 127.0.0.1:11434.")
     failures = []
