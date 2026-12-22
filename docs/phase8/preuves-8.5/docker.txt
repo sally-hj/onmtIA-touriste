@@ -1,0 +1,21 @@
+test-amd64.log
+linux/amd64 5100566188 sha256:c4860f91514f8732884a5976aeb4863dbc5b1bb0b437e1569128d03d4a5b3fd3
+linux/amd64 205996206 sha256:ddbf4762c6a08292b13d1faf4b9eeb9328e8f4a93116cbeb34fd8fac8bcb337e
+dependency failed to start: container onmt-phase6-ollama-1 exited (2)
+ollama-version.txt
+fatal error: lfstack.push
+test-mixte.log
+GET /health 200
+GET / sans identifiants 401
+GET / avec identifiants 200
+    assert doc["route"] == "documentaire" and doc["statut"] == "ok"
+AssertionError
+mixte-reprise.log
+GET /health 200
+GET / sans identifiants 401
+GET / avec identifiants 200
+POST /chat documentaire 200 · formules.md#croissance
+POST /chat chiffré 200 · Agadir, 2025-07, tous marchés · 7065 arrivées · performance.qvd/ati
+POST /rapport.pdf 200 · Marrakech, France, août 2025 · 248682 octets
+GET /metrics 401 puis 200 · documentaire, KPI et PDF observés
+api-1  | QVD validés, Ollama joignable, 14 fragments indexés.

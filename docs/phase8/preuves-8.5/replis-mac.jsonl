@@ -1,0 +1,4 @@
+{"schema": "ModelAnswer", "secondes": 1.809, "fin": "stop", "texte_vide": false, "citations_valides": true}
+{"route": "documentaire", "statut": "ok", "redaction": "repli"}
+{"schema": "NumericDraft", "secondes": 1.544, "fin": "stop", "titre": true, "ordre": false, "recopie_exacte": true}
+{"route": "chiffree", "statut": "ok", "redaction": "repli"}

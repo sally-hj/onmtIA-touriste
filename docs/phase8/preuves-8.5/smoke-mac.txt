@@ -1,0 +1,7 @@
+GET /health 200
+GET / sans identifiants 401
+GET / avec identifiants 200
+POST /chat documentaire 200 · formules.md#croissance
+POST /chat chiffré 200 · Agadir, 2025-07, tous marchés · 7065 arrivées · performance.qvd/ati
+POST /rapport.pdf 200 · Marrakech, France, août 2025 · 248684 octets
+GET /metrics 401 puis 200 · documentaire, KPI et PDF observés

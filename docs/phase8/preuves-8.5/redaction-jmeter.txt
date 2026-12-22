@@ -1,0 +1,8 @@
+2026-12-22 08:43:53,306 INFO o.a.j.a.J.HTTP et preuve métier: Chat Documentaire statut=ok rédaction=repli citations=[formules.md#dms, glossaire.md#dms] retenus=[formules.md#dms, glossaire.md#dms]
+2026-12-22 08:43:55,026 INFO o.a.j.a.J.HTTP et preuve métier: Chat Intermodules statut=ok rédaction=repli citations=[] retenus=[]
+2026-12-22 08:43:57,049 INFO o.a.j.a.J.HTTP et preuve métier: Chat Documentaire statut=ok rédaction=repli citations=[formules.md#dms, glossaire.md#dms] retenus=[formules.md#dms, glossaire.md#dms]
+2026-12-22 08:43:58,624 INFO o.a.j.a.J.HTTP et preuve métier: Chat Intermodules statut=ok rédaction=repli citations=[] retenus=[]
+2026-12-22 08:44:00,592 INFO o.a.j.a.J.HTTP et preuve métier: Chat Documentaire statut=ok rédaction=repli citations=[formules.md#dms, glossaire.md#dms] retenus=[formules.md#dms, glossaire.md#dms]
+2026-12-22 08:44:02,234 INFO o.a.j.a.J.HTTP et preuve métier: Chat Intermodules statut=ok rédaction=repli citations=[] retenus=[]
+2026-12-22 08:44:04,234 INFO o.a.j.a.J.HTTP et preuve métier: Chat Documentaire statut=ok rédaction=repli citations=[formules.md#dms, glossaire.md#dms] retenus=[formules.md#dms, glossaire.md#dms]
+2026-12-22 08:44:05,853 INFO o.a.j.a.J.HTTP et preuve métier: Chat Intermodules statut=ok rédaction=repli citations=[] retenus=[]

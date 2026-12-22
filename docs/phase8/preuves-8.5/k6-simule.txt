@@ -1,0 +1,8 @@
+Profil simule | budget 201 requêtes | 201 observées
+Erreurs HTTP 0 | erreurs de contenu 0
+phase:palier_1,endpoint:health | n=10 | p95=1.58 ms
+phase:palier_1,endpoint:chat | n=10 | p95=42.71 ms
+phase:palier_3,endpoint:health | n=30 | p95=7.96 ms
+phase:palier_3,endpoint:chat | n=30 | p95=71.08 ms
+phase:palier_6,endpoint:health | n=60 | p95=13.64 ms
+phase:palier_6,endpoint:chat | n=60 | p95=75.19 ms

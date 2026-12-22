@@ -716,9 +716,8 @@ et de fin attendus (40 412 octets).
 
 ### Déploiement réservé à main
 
-> **Mise à jour de la phase 8.1.** La livraison exige désormais une demande
-> manuelle sur `main`. Lire la procédure de transition en fin de README avant
-> toute modification de `AZURE_DEPLOY_ENABLED`.
+> **Phase 8.5** — La procédure courante figure dans le [guide de qualification](docs/phase8/integration-8.5.md).
+> Laisser `AZURE_DEPLOY_ENABLED=false` pour toute validation sans livraison.
 
 - **Variables GitHub**. Renseignez `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
   `AZURE_SUBSCRIPTION_ID`, `AZURE_REGION` (nom canonique), `AZURE_RESOURCE_GROUP`,
@@ -736,8 +735,8 @@ et de fin attendus (40 412 octets).
 - **Jetons ACR**. Les deux jetons de 30 jours portent uniquement sur
   `onmt-ia-touriste` et `onmt-ollama`. Dans `demo-azure`, le secret
   `ACR_PUBLISH_PASSWORD` permet à `onmt-publish` de publier et de relire
-  les digests. Le secret `ACR_PULL_PASSWORD` sert exclusivement à renseigner
-  `acr-pull` dans Container Apps pour le compte de lecture `onmt-pull`.
+  les digests. Le secret `ACR_PULL_PASSWORD` sert à vérifier les téléchargements
+  avant livraison et à renseigner `acr-pull` dans Container Apps pour le compte de lecture `onmt-pull`.
   Le registre utilise ce secret pour télécharger les images au démarrage.
   Renouvelez les deux mots de passe avant expiration, remplacez les secrets
   GitHub et redéployez pour mettre à jour le secret Azure avant les prochains
@@ -1037,7 +1036,10 @@ Le scanner attend le verdict pendant 300 secondes au maximum. Un échec,
 une configuration Sonar incomplète ou un rapport vide bloque la livraison.
 Le périmètre reste défini par `sonar-project.properties`.
 
-### Fusionner sans déployer
+### Historique de la migration du verrou en phase 8.1
+
+Les étapes ci-dessous décrivent une transition déjà réalisée. Ne pas les rejouer.
+Pour une nouvelle qualification, suivre le guide de la phase 8.5.
 
 1. Vérifier le diff de la PR et les exécutions en cours. L’ancienne version
    sur `main` à `194431a` teste **false**. Ne pas passer la variable à
@@ -1199,3 +1201,41 @@ les captures et les résultats. Pour arrêter en conservant les volumes, utilise
 ```sh
 docker compose -f monitoring/compose.yaml down
 ```
+
+## Phase 8.5 — Qualification avant livraison
+
+[Procédure, résultats et limites](docs/phase8/integration-8.5.md) · [Preuves](docs/phase8/preuves-8.5) · [Retour arrière](docs/phase8/rollback.md)
+
+La CI ordinaire reste sans livraison. Sur le SHA à qualifier, lancer manuellement
+**Qualité Python et SonarQube Cloud**, cocher `qualifier`, laisser `deploy_sha`
+vide et conserver `AZURE_DEPLOY_ENABLED=false`. Cette exécution rejoue les contrôles
+sur le même SHA, sans connexion Azure. Le job `deploiement` doit rester ignoré.
+
+Pour reproduire la recette sur le Mac avec Ollama et les deux modèles déjà installés,
+JMeter 5.6.3, k6 2.4.0 et les dépendances de développement et d’évaluation, utiliser
+la racine du dépôt et un dossier d’index local dédié.
+
+```sh
+source .venv/bin/activate
+export ONMT_OLLAMA_URL=http://127.0.0.1:11434
+export ONMT_INDEX_DIR="$PWD/artifacts/index-recette"
+export JMETER_HOME="$HOME/Downloads/apache-jmeter"
+python -m ruff check .
+python -m black --check .
+python -m pytest -q --cov --cov-report=term-missing --cov-report=xml:coverage.xml
+npm run test:coverage
+python -m evaluation.controles
+python -u -m evaluation.runner --ct --top-k 3 5 --judge-timeout 180
+python -m app.rag indexer
+python -m deployment.check_journeys
+python -m deployment.diagnose_drafts
+for profil in validation charge stress ollama; do
+  python -m load_tests.jmeter.runner "$profil" || break
+done
+bash deployment/check-k6.sh
+mlflow ui --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5001
+```
+
+Les contrôles de performance utilisent uniquement la boucle locale. Le guide
+précise la différence entre le smoke mixte du Mac et le contrôle bloquant
+`bash deployment/test-local.sh --amd64` sur un runner Linux amd64.

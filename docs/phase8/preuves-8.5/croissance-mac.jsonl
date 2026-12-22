@@ -1,0 +1,3 @@
+{"fin": "length", "jetons": 400, "invalid": true}
+{"fin": "stop", "jetons": 103, "extrait": ["formules.md#croissance"], "taille": 298}
+{"statut": "ok", "route": "documentaire", "redaction": "repli", "extraits": [["formules.md#croissance", true, 0.2654798626899719], ["glossaire.md#ati", true, 0.4733525514602661], ["formules.md#totaux", true, 0.5811549425125122]]}

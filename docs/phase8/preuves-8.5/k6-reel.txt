@@ -1,0 +1,6 @@
+Profil reel | budget 15 requêtes | 15 observées
+Erreurs HTTP 0 | erreurs de contenu 0
+phase:premier,endpoint:chat,type:kpi | n=1 | p95=1603.53 ms
+phase:chaud,endpoint:chat,type:kpi | n=3 | p95=1578.48 ms
+phase:premier,endpoint:chat,type:rag | n=1 | p95=1914.29 ms
+phase:chaud,endpoint:chat,type:rag | n=2 | p95=1827.79 ms

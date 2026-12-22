@@ -1,0 +1,26 @@
+[
+  {
+    "armRegionName": "francecentral",
+    "meterName": "Prometheus Metrics Queries Metric samples",
+    "retailPrice": 0.0009,
+    "currencyCode": "EUR",
+    "unitOfMeasure": "10M",
+    "effectiveStartDate": "2023-08-01T00:00:00Z"
+  },
+  {
+    "armRegionName": "francecentral",
+    "meterName": "Standard Node",
+    "retailPrice": 0.039,
+    "currencyCode": "EUR",
+    "unitOfMeasure": "1/Hour",
+    "effectiveStartDate": "2023-06-01T00:00:00Z"
+  },
+  {
+    "armRegionName": "francecentral",
+    "meterName": "Standard User",
+    "retailPrice": 5.4692,
+    "currencyCode": "EUR",
+    "unitOfMeasure": "1/Month",
+    "effectiveStartDate": "2023-06-01T00:00:00Z"
+  }
+]

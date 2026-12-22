@@ -1,6 +1,11 @@
 name: Évaluation continue du RAG
 
 on:
+  workflow_call:
+    inputs:
+      campagne:
+        type: boolean
+        required: true
   pull_request:
   workflow_dispatch:
     inputs:

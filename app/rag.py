@@ -14,7 +14,7 @@ from langchain_core.documents import Document
 from langchain_ollama import ChatOllama, OllamaEmbeddings
 from pydantic import BaseModel, ValidationError
 
-from app.localisation import dms_question
+from app.localisation import dms_question, plain
 
 logger = logging.getLogger(__name__)
 
@@ -151,10 +151,21 @@ def search(store, question, top_k=TOP_K, max_distance=MAX_DISTANCE):
     ]
 
 
-def _cited_dms_formula(question, allowed, ids):
+def _cited_formula(question, allowed, ids):
     """N'accepter que la formule citée, encore présente dans le corpus local."""
-    fragment = "formules.md#dms"
-    if fragment not in ids or not dms_question(question, "fr"):
+    if dms_question(question, "fr"):
+        fragment = "formules.md#dms"
+        signature = "divise `somme(nuitees)` par `somme(ati)`"
+    elif re.fullmatch(
+        r"(?:comment (?:calculer|calcule t on|se calcule) la|quelle est la formule de(?: la)?) "
+        r"croissance des (?:ati|arrivees(?: (?:touristiques )?internationales)?)",
+        plain(question),
+    ):
+        fragment = "formules.md#croissance"
+        signature = "`100 × (somme(ati) période / somme(ati) référence − 1)`"
+    else:
+        return None
+    if fragment not in ids:
         return None
     hit = allowed[fragment]
     try:
@@ -164,7 +175,7 @@ def _cited_dms_formula(question, allowed, ids):
     if original is None or hit["texte"] != original.page_content:
         return None
     body = original.page_content.split("\n\n", 1)[1]
-    if "divise `somme(nuitees)` par `somme(ati)`" not in " ".join(body.split()):
+    if signature not in " ".join(body.split()):
         return None
     return body, original.metadata
 
@@ -215,8 +226,13 @@ def answer(question, excerpts, model, *, extractive=False):
         logger.info("Refus documentaire : citations absentes ou hors sélection")
         return result
     if not draft.reponse.strip():
-        proof = _cited_dms_formula(question, allowed, ids) if extractive else None
-        logger.info("Texte du modèle vide, citations validées=%s, repli DMS=%s", ids, bool(proof))
+        proof = _cited_formula(question, allowed, ids) if extractive else None
+        logger.info(
+            "Texte du modèle vide, citations validées=%s, repli DMS=%s, repli croissance=%s",
+            ids,
+            bool(proof and proof[1]["fragment"] == "formules.md#dms"),
+            bool(proof and proof[1]["fragment"] == "formules.md#croissance"),
+        )
         if proof:
             body, citation = proof
             return {
