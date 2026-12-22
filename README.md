@@ -184,3 +184,7 @@ docker compose -f monitoring/compose.yaml down
 - Pour la version distante, le runner prévoit une fenêtre courte de collecte HTTPS et un Grafana authentifié. Hors fenêtre, utiliser les métriques de plateforme pour ne pas maintenir une réplique éveillée.
 
 [Livrables de soutenance](docs/soutenance/) · [Historique technique des phases précédentes](https://github.com/sally-hj/onmtIA-touriste/blob/1ba0b7bc09a0652cc5b26976401a9f079aaf3dbd/README.md)
+
+### Reprise de la publication du 22 décembre
+
+Pour le [run 51103959547](https://github.com/sally-hj/onmtIA-touriste/actions/runs/51103959547), la préparation de Chromium a échoué après publication. La reprise manuelle `reprendre_51103959547` exige le SHA complet de main et le verrou autorisé. Elle vérifie les résultats de qualification, les deux digests des journaux et l’identité des fichiers Git depuis `105e123` hors README et workflow principal. Toute différence applicative bloque la reprise. La CI reste obligatoire. Le runner relit les images par digest avec le compte de lecture, sans reconstruction ni publication. La recette de Green reste obligatoire à 0 % de trafic.
